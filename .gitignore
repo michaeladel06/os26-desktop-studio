@@ -1,0 +1,21 @@
+# Build outputs
+*.dll
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.bmp
+
+# Local runtime state / Windhawk temp
+desktop_groups.json
+*.log
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.vs/
