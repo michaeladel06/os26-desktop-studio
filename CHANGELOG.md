@@ -1,6 +1,23 @@
 # Changelog
 
-All notable changes to **Desktop Shortcut Cleaner — Groups, Widgets & OS26 Liquid Glass Taskbar** are documented in this file.
+All notable changes to **OS26 Desktop Studio — Glass Dock, Groups, Widgets & Cleaner** (formerly *Desktop Shortcut Cleaner — Groups, Widgets & OS26 Liquid Glass Taskbar*) are documented in this file.
+
+## v1.9.0 — 2026-12-27
+- **Renamed mod** to **OS26 Desktop Studio — Glass Dock, Groups & Widgets** (preserved `@id desktop-shortcut-cleaner` so existing Windhawk storage/layouts remain compatible).
+- **Taskbar Mouse-Wheel Volume Control + Glass OSD**:
+  - Scroll up/down over the OS26 Floating Dock, Control pill, Full-Width OS26 Taskbar, or native Windows taskbars (`Shell_TrayWnd` / `Shell_SecondaryTrayWnd`) to adjust master volume via Core Audio / WASAPI (`IAudioEndpointVolume`).
+  - Supports precision wheel delta accumulation, unmute on scroll up, elevated foreground apps, and `WindowFromPoint` occlusion checks so menus/popups/fullscreen apps keep their scroll.
+  - Added compact OS26 Liquid Glass volume OSD pill (`DSC_VolumeOsd_v1`) matching the active theme and font, plus `taskbar_scroll_volume` (`true`) and `taskbar_scroll_volume_step` (`2%`, range `1–20`) Windhawk settings.
+- **Smooth GPU-Composited DWM Drag Proxy & Performance**:
+  - Added `DSC_DragProxy_v1` with Two-Pass Alpha Recovery (black + white pass) to float dragged groups (including real member icons and visible labels) and widgets via pure `SetWindowPos` movement — zero `ListView_SetItemPosition32` churn, zero `SysListView32` flicker/stalls during drag, and zero-blink commit on drop.
+  - Added `DSC_SnapGuide_v1` layered overlay bars for magnetic snap/center guides without invalidating the desktop.
+  - Reused a single GDI `m_blitDc` in `GroupRenderer`, quantized hover surface states (`kMaxSurfaceCache = 192`), coalesced resize repaints (`14ms` timer), and replaced full-desktop invalidations on selection/drop/hover-label updates with targeted rects.
+- **Global `Lock all UI` (`uiLocked`)**:
+  - Added persisted **`Lock all UI`** toggle to the floating `+` menu; locks all group/widget drags, resizes, renames, deletes, creation, `Ctrl+Wheel`, and resize grips/cursors while keeping desktop icons and widget buttons usable.
+  - Right-clicking any locked group (header/background) or widget opens the `+` menu directly for one-click unlock and global controls.
+- **Reliable Cold-Boot Startup**:
+  - Fixed the `Shell_TrayWnd` `s_suppressNativeShow` startup deadlock using per-HWND suppression (`s_suppressedBars`) gated on `IsValidTaskbarRect` capture and `32ms` boot polling (`kTaskbarBootPollMs`).
+  - Added `WorkerW` + `PID` check to `IsDesktopFolderView`, interruptible `DesktopAttachWatcherProc` retry thread, `g_desktopInitMessage`, staged `kStartupRefreshTimerId` settle passes (`+1.5s`, `+4.5s`, `+9s`), backdrop black-frame retry backoff, and `SPI_SETDESKWALLPAPER` refresh.
 
 ## v1.8.3 — 2026-12-25
 - Added smart open/close toggle behavior across the OS26 Dock and Full-Width Taskbar for apps, Recycle Bin, `Start`, `Search`, `Quick Settings`, and `Notifications` (`WM_LBUTTONDOWN` foreground snapshot to prevent Windows 11 light-dismiss races).

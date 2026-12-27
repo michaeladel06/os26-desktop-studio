@@ -1,8 +1,8 @@
 // ==WindhawkMod==
 // @id              desktop-shortcut-cleaner
-// @name            Desktop Shortcut Cleaner
-// @description     Hide desktop shortcut labels, arrows and admin shields, use a clean icon-shaped hover glow, and organize icons into persistent translucent desktop groups without changing File Explorer.
-// @version         1.8.3
+// @name            OS26 Desktop Studio — Glass Dock, Groups & Widgets
+// @description     All-in-one Windows 11 desktop & taskbar studio: OS26 Liquid Glass floating dock and full-width taskbar, mouse-wheel volume control with glass OSD, smooth GPU-composited DWM drag for persistent icon groups & frosted widgets, global Lock all UI, 3D split-flap Pomodoro timer, custom installed fonts, and shortcut cleaner (File Explorer stays unchanged).
+// @version         1.9.0
 // @author          ELSEGuy
 // @github          https://github.com/ELSEGuy
 // @license         MIT
@@ -13,64 +13,36 @@
 
 // ==WindhawkModReadme==
 /*
-# Desktop Shortcut Cleaner
+# OS26 Desktop Studio — Glass Dock, Groups & Widgets
 
-Clean up the Windows 11 desktop without touching File Explorer: hide shortcut
-labels, arrows and administrator shields, and replace the white hover box
-with a soft glow that follows each icon's shape.
+All-in-one Windows 11 desktop and taskbar studio (built on **Desktop Shortcut Cleaner**
+by ELSEGuy, keeping `@id desktop-shortcut-cleaner` so existing saved layouts stay intact):
 
-![Hovering, selecting, dragging and cutting desktop icons: a soft white glow follows each icon's shape, dragged icons move as a solid icon, and cut items fade](https://raw.githubusercontent.com/ELSEGuy/desktop-shortcut-cleaner-Windhawk/8930893b85c41b10534e1665d5c74d3bdfd2a131/Screnshot/glow_demo.gif)
-
-## Features
-
-- **Hide shortcut labels only.** Shortcut names are hidden while folders and
-  regular files keep theirs. An optional toggle hides every desktop label.
-- **Hide shortcut arrows** on the desktop only.
-- **Hide administrator shields** on shortcuts whose target uses the
-  *Run this program as an administrator* compatibility setting. The raw icon
-  is drawn instead, and the shield stays hidden after refreshing the desktop.
-  The shortcut still runs as administrator.
-- **Icon glow instead of the hover box.** The white box behind hovered,
-  selected and drop-target icons is removed and replaced with a soft white
-  glow built from the icon's own outline: subtle on hover, brighter when
-  selected. The glow fades in and out (unless Windows animation effects are
-  turned off).
-- **Solid icon while dragging.** Icons dragged from the desktop move as a
-  solid icon instead of a faded copy, and the original spot stays empty
-  until you drop. Hidden labels, arrows and shields stay hidden in the
-  dragged image too.
-- **File Explorer is unchanged.** Arrows, shields, labels and highlights
-  there stay exactly as Windows draws them.
-
-## How it differs from similar mods
-
-- **Hide Desktop Icon Text and Shortcut Arrows** (kivsak): that mod hides
-  every label except folder names, and removes arrows by editing Explorer's
-  shared icon list, which also affects File Explorer until Explorer restarts.
-  This mod hides only shortcut labels (or all labels), and removes arrows on
-  the desktop only, at draw time, so everything reverts when it's disabled.
-- **Desktop Icon Selection Style**: that mod restyles the hover/selection
-  plate. This mod removes the plate and draws a glow shaped like the icon
-  instead. Both hook the same drawing, so don't enable the icon glow
-  together with that mod.
-
-## Known limitations
-
-- Shield hiding covers the *Run this program as an administrator*
-  compatibility setting only. Shortcuts to programs whose manifest requests
-  elevation (many installers) keep their shield, as do shortcuts whose
-  target is on a network path.
-
-## Before and after
-
-![Desktop before enabling the mod, with shortcut names and arrows](https://raw.githubusercontent.com/ELSEGuy/desktop-shortcut-cleaner-Windhawk/39fa539f259d9b3dff3c2b2d10da7e7cd3cc95be/Screnshot/before.png)
-
-![Desktop with the mod enabled, shortcut names and arrows hidden](https://raw.githubusercontent.com/ELSEGuy/desktop-shortcut-cleaner-Windhawk/39fa539f259d9b3dff3c2b2d10da7e7cd3cc95be/Screnshot/Shortcut_text_and_arrow.png)
+- **OS26 Liquid Glass Dock & Full-Width Taskbar**: floating dock + control pill on the
+  pure desktop, seamless full-width taskbar inside apps, live DWM hover previews,
+  background tray overflow (`^`), authentic shell right-click menus, and smart
+  open/minimize toggle.
+- **Taskbar Mouse-Wheel Volume Control + Glass OSD**: scroll up/down over the dock,
+  full-width taskbar, or native Windows taskbar (`Core Audio / WASAPI`, unmute on
+  scroll up, configurable step `1–20%`, works even over elevated windows).
+- **Smooth GPU-Composited DWM Drag Proxy & Layered Snap Guides**: move groups (with
+  real member icons and labels) and widgets smoothly like a native Windows window with
+  zero desktop flashing or Explorer stalls.
+- **Desktop Icon Groups & Frosted Widgets**: persistent translucent groups, Clock,
+  CPU/RAM/Disk Stats, Daily To-Do, Focus pill + full-screen 3D split-flap Pomodoro
+  timer, and any installed Windows font everywhere.
+- **Global `Lock all UI`**: right-click `+` to lock every group and widget; when
+  locked, right-clicking any group background or widget opens the `+` menu directly.
+- **Reliable Cold-Boot Startup**: safe per-taskbar suppression guard, `WorkerW`
+  support, startup attach watcher thread, and staged refresh passes.
+- **Preserved Shortcut Cleaner Core**: hide shortcut labels, arrows, and admin
+  shields on the desktop only, icon-shaped hover glow, and solid drag images.
+  File Explorer windows remain unchanged.
 
 ## Credits
 
-Desktop detection and label hiding are adapted from kivsak's "Hide Desktop
-Icon Text and Shortcut Arrows" mod (MIT license).
+Base mod by ELSEGuy (MIT). Desktop detection and label hiding adapted from
+kivsak's "Hide Desktop Icon Text and Shortcut Arrows" mod (MIT license).
 */
 // ==/WindhawkModReadme==
 
@@ -145,6 +117,14 @@ Icon Text and Shortcut Arrows" mod (MIT license).
   - from_menu: Use "+" right-click menu setting
   - normal: Normal Windows 11 taskbar
 
+- taskbar_scroll_volume: true
+  $name: Scroll on taskbar to change volume
+  $description: Adjust master system volume when scrolling the mouse wheel up or down over the OS26 Dock, Full-Width Taskbar, or native Windows taskbar.
+
+- taskbar_scroll_volume_step: 2
+  $name: Taskbar scroll volume step (%)
+  $description: Volume percentage change per scroll wheel notch (1-20).
+
 */
 // ==/WindhawkModSettings==
 
@@ -161,8 +141,10 @@ Icon Text and Shortcut Arrows" mod (MIT license).
 #include <commdlg.h>
 #include <commoncontrols.h>
 #include <dwmapi.h>
+#include <endpointvolume.h>
 #include <exdisp.h>
 #include <knownfolders.h>
+#include <mmdeviceapi.h>
 #include <oleidl.h>
 #include <shlguid.h>
 #include <tlhelp32.h>
@@ -205,6 +187,8 @@ struct {
     int group_opacity;
     int group_corner_radius;
     int desktop_taskbar_mode = 1;  // 0=from_menu, 1=clear_mac_dock, 2=normal
+    bool taskbar_scroll_volume = true;
+    int taskbar_scroll_volume_step = 2;
 } g_settings;
 
 thread_local bool g_isDrawingDesktop = false;
@@ -221,6 +205,20 @@ std::atomic<HWND> g_desktopListView{nullptr};
 // Sent to the desktop ListView on unload so its timer and caches are cleaned
 // up on the desktop thread itself.
 UINT g_uninitMessage = 0;
+
+// Posted to the desktop ListView whenever attached (initial boot, recreation,
+// or watcher retry) so all hooks, groups, dock, and timers initialize cleanly
+// on the desktop thread itself.
+UINT g_desktopInitMessage = 0;
+
+// Startup attach watcher thread (used only when Explorer has not created
+// FolderView yet during Wh_ModAfterInit on cold boot).
+HANDLE g_stopAttachEvent = nullptr;
+HANDLE g_attachThread = nullptr;
+
+// Taskbar scroll-wheel volume messages (processed on the desktop thread).
+UINT g_volumeScrollMessage = 0;
+UINT g_volumeInitMessage = 0;
 
 // The desktop's SHELLDLL_DefView (the ListView's parent), also subclassed so
 // the drag image it asks for is drawn with the same hiding as the desktop.
@@ -352,8 +350,14 @@ static bool IsDesktopFolderView(HWND hWnd) {
         return false;
     }
 
+    DWORD pid = 0;
+    if (!GetWindowThreadProcessId(hWnd, &pid) ||
+        pid != GetCurrentProcessId()) {
+        return false;
+    }
+
     if ((!GetClassNameW(top, buf, ARRAYSIZE(buf)) ||
-         _wcsicmp(buf, L"Progman")) &&
+         (_wcsicmp(buf, L"Progman") && _wcsicmp(buf, L"WorkerW"))) &&
         top != GetShellWindow()) {
         return false;
     }
@@ -2290,7 +2294,11 @@ constexpr UINT_PTR kStatsTimerId = 0x57484B67;
 constexpr UINT_PTR kFocusTimerId = 0x57484B68;
 constexpr UINT_PTR kPomodoroOverlayTimerId = 0x57484B6A;
 constexpr UINT_PTR kTaskbarTimerId = 0x57484B6B;
+constexpr UINT_PTR kStartupRefreshTimerId = 0x57484B6C;
+constexpr UINT_PTR kDragPaintTimerId = 0x57484B6D;
+constexpr UINT kDragFrameIntervalMs = 14;
 constexpr UINT kTaskbarPollMs = 120;
+constexpr UINT kTaskbarBootPollMs = 32;
 constexpr UINT kStatsPollMs = 2000;
 constexpr UINT kFocusTickMs = 250;
 constexpr UINT kPomodoroFrameMs = 16;
@@ -2741,6 +2749,35 @@ inline ClockHitPart HitTestClock(const RECT& r,
     return ClockHitPart::Body;
 }
 
+struct RasterFontInfo {
+    bool isRaster = false;
+    int maxNativeH = 0;
+    std::vector<int> nativeHeights;
+};
+
+struct RasterFontPlan {
+    bool active = false;
+    int nativeH = 0;
+    int scale = 1;
+};
+
+static RasterFontPlan ChooseRasterPlan(const std::wstring& family,
+                                       int heightPx);
+static HFONT CreateRasterBaseFont(int nativeH,
+                                  int weight,
+                                  const std::wstring& family);
+static bool DrawRasterTextScaled(HDC hdc,
+                                 HFONT baseFont,
+                                 int scale,
+                                 LPCWSTR text,
+                                 int len,
+                                 const RECT& rc,
+                                 UINT fmt,
+                                 COLORREF color,
+                                 bool drawShadow = false,
+                                 COLORREF shadowColor = 0,
+                                 int shadowOffY = 0);
+
 struct DesktopClockState {
     bool enabled = true;
     bool hasSavedPos = false;
@@ -2823,76 +2860,76 @@ struct DesktopClockState {
             const wchar_t* sampleTime =
                 showSeconds ? (is24Hour ? L"00:00:00" : L"12:48:00")
                             : (is24Hour ? L"00:00" : L"12:48");
-            HFONT tf = CreateFontW(timeH, 0, 0, 0, effW, FALSE, FALSE, FALSE,
-                                   DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                                   CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                                   DEFAULT_PITCH | FF_DONTCARE,
-                                   fontFamily.empty()
-                                       ? L"Segoe UI Variable Display"
-                                       : fontFamily.c_str());
-            if (tf) {
-                HGDIOBJ of = SelectObject(hdc, tf);
+            const std::wstring effFam =
+                fontFamily.empty() ? L"Segoe UI Variable Display" : fontFamily;
+            auto measureFont = [&](int reqH, int wt, LPCWSTR txt, int len,
+                                   SIZE* outExt, int* outAscent) -> bool {
+                RasterFontPlan plan = ChooseRasterPlan(effFam, reqH);
+                HFONT f =
+                    plan.active
+                        ? CreateRasterBaseFont(plan.nativeH, wt, effFam)
+                        : CreateFontW(reqH, 0, 0, 0, wt, FALSE, FALSE, FALSE,
+                                      DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                      CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                      DEFAULT_PITCH | FF_DONTCARE,
+                                      effFam.c_str());
+                if (!f) {
+                    return false;
+                }
+                HGDIOBJ of = SelectObject(hdc, f);
                 SIZE ext = {};
-                if (GetTextExtentPoint32W(hdc, sampleTime,
-                                          static_cast<int>(wcslen(sampleTime)),
-                                          &ext)) {
-                    estTimeW = ext.cx;
-                    TEXTMETRICW tm = {};
-                    if (GetTextMetricsW(hdc, &tm)) {
-                        estTimeH = std::max(ScaleDpi(24, dpi),
-                                            static_cast<int>(tm.tmAscent));
-                    } else {
-                        estTimeH = ext.cy;
+                bool ok = GetTextExtentPoint32W(hdc, txt, len, &ext) != FALSE;
+                if (ok) {
+                    int mult = plan.active ? plan.scale : 1;
+                    if (outExt) {
+                        outExt->cx = ext.cx * mult;
+                        outExt->cy = ext.cy * mult;
+                    }
+                    if (outAscent) {
+                        TEXTMETRICW tm = {};
+                        if (GetTextMetricsW(hdc, &tm)) {
+                            *outAscent = static_cast<int>(tm.tmAscent) * mult;
+                        } else {
+                            *outAscent = ext.cy * mult;
+                        }
                     }
                 }
                 SelectObject(hdc, of);
-                DeleteObject(tf);
+                DeleteObject(f);
+                return ok;
+            };
+
+            SIZE ext = {};
+            int asc = 0;
+            if (measureFont(timeH, effW, sampleTime,
+                            static_cast<int>(wcslen(sampleTime)), &ext, &asc)) {
+                estTimeW = ext.cx;
+                estTimeH = std::max(ScaleDpi(24, dpi), asc);
             }
             if (!is24Hour) {
-                HFONT af = CreateFontW(
-                    -MulDiv(12, dpi, 72), 0, 0, 0, std::max(FW_MEDIUM, effW),
-                    FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                    DEFAULT_PITCH | FF_DONTCARE,
-                    fontFamily.empty() ? L"Segoe UI Variable Display"
-                                       : fontFamily.c_str());
-                if (af) {
-                    HGDIOBJ of = SelectObject(hdc, af);
-                    SIZE ext = {};
-                    if (GetTextExtentPoint32W(hdc, L"PM", 2, &ext)) {
-                        estApW = ext.cx + ScaleDpi(6, dpi);
-                    }
-                    SelectObject(hdc, of);
-                    DeleteObject(af);
+                SIZE apExt = {};
+                if (measureFont(-MulDiv(12, dpi, 72),
+                                std::max(FW_MEDIUM, effW), L"PM", 2, &apExt,
+                                nullptr)) {
+                    estApW = apExt.cx + ScaleDpi(6, dpi);
                 }
             }
             if (showDate) {
-                HFONT df = CreateFontW(
-                    -MulDiv(10, dpi, 72), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE,
-                    FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
-                    CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                    DEFAULT_PITCH | FF_DONTCARE,
-                    fontFamily.empty() ? L"Segoe UI Variable Display"
-                                       : fontFamily.c_str());
-                if (df) {
-                    SYSTEMTIME st = {};
-                    GetLocalTime(&st);
-                    WCHAR dateBuf[64] = {};
-                    GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &st,
-                                    L"dddd, MMMM d", dateBuf,
-                                    ARRAYSIZE(dateBuf), nullptr);
-                    CharUpperW(dateBuf);
-                    HGDIOBJ of = SelectObject(hdc, df);
-                    SIZE ext = {};
-                    int dlen = static_cast<int>(wcslen(dateBuf));
-                    if (dlen > 0 &&
-                        GetTextExtentPoint32W(hdc, dateBuf, dlen, &ext)) {
-                        estDateW = ext.cx;
-                        estDateH = std::max(ScaleDpi(10, dpi),
-                                            MulDiv(10, dpi, 72));
-                    }
-                    SelectObject(hdc, of);
-                    DeleteObject(df);
+                SYSTEMTIME stDate = {};
+                GetLocalTime(&stDate);
+                WCHAR dateBuf[64] = {};
+                GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &stDate,
+                                L"dddd, MMMM d", dateBuf, ARRAYSIZE(dateBuf),
+                                nullptr);
+                CharUpperW(dateBuf);
+                int dlen = static_cast<int>(wcslen(dateBuf));
+                SIZE dExt = {};
+                if (dlen > 0 &&
+                    measureFont(-MulDiv(10, dpi, 72), FW_SEMIBOLD, dateBuf,
+                                dlen, &dExt, nullptr)) {
+                    estDateW = dExt.cx;
+                    estDateH =
+                        std::max(ScaleDpi(10, dpi), MulDiv(10, dpi, 72));
                 }
             }
             DeleteDC(hdc);
@@ -3596,7 +3633,8 @@ static std::string SerializeGroups(const std::vector<DesktopGroup>& groups,
                                    const int* desktopTaskbarStyle = nullptr,
                                    const int* desktopTaskbarWidthMode = nullptr,
                                    const int* desktopTaskbarLiftPx = nullptr,
-                                   const ClearMacDockState* dock = nullptr) {
+                                   const ClearMacDockState* dock = nullptr,
+                                   const bool* uiLocked = nullptr) {
     std::string out;
     out.reserve(640 + groups.size() * 256);
     out.append("{\n");
@@ -3604,6 +3642,10 @@ static std::string SerializeGroups(const std::vector<DesktopGroup>& groups,
     out.append("  \"plusButtonCorner\": ");
     out.append(std::to_string(plusButtonCorner));
     out.append(",\n");
+    if (uiLocked) {
+        out.append(std::string("  \"uiLocked\": ") +
+                   (*uiLocked ? "true" : "false") + ",\n");
+    }
     if (autoHideTaskbar) {
         out.append(std::string("  \"autoHideTaskbarOnDesktop\": ") +
                    (*autoHideTaskbar ? "true" : "false") + ",\n");
@@ -4269,7 +4311,8 @@ static bool DeserializeGroups(const std::string& jsonText,
                               int* outDesktopTaskbarStyle = nullptr,
                               int* outDesktopTaskbarWidthMode = nullptr,
                               int* outDesktopTaskbarLiftPx = nullptr,
-                              ClearMacDockState* outDock = nullptr) {
+                              ClearMacDockState* outDock = nullptr,
+                              bool* outUiLocked = nullptr) {
     if (!outGroups) {
         return false;
     }
@@ -4283,6 +4326,12 @@ static bool DeserializeGroups(const std::string& jsonText,
         if (const JsonValue* v = root.Find(L"plusButtonCorner")) {
             int corner = v->AsInt(1);
             *outPlusCorner = std::clamp(corner, 0, 3);
+        }
+    }
+    if (outUiLocked) {
+        if (const JsonValue* v = root.Find(L"uiLocked");
+            v && v->type == JsonValue::Type::Bool) {
+            *outUiLocked = v->boolVal;
         }
     }
     if (outAutoHideTaskbar) {
@@ -4807,7 +4856,8 @@ static bool SaveToFile(const std::wstring& path,
                        const int* desktopTaskbarStyle = nullptr,
                        const int* desktopTaskbarWidthMode = nullptr,
                        const int* desktopTaskbarLiftPx = nullptr,
-                       const ClearMacDockState* dock = nullptr) {
+                       const ClearMacDockState* dock = nullptr,
+                       const bool* uiLocked = nullptr) {
     if (path.empty()) {
         return false;
     }
@@ -4816,7 +4866,7 @@ static bool SaveToFile(const std::wstring& path,
                                        todo, focus, autoHideTaskbar,
                                        desktopTaskbarStyle,
                                        desktopTaskbarWidthMode,
-                                       desktopTaskbarLiftPx, dock);
+                                       desktopTaskbarLiftPx, dock, uiLocked);
     std::wstring tmpPath = path + L".tmp";
 
     HANDLE hFile = CreateFileW(tmpPath.c_str(), GENERIC_WRITE, 0, nullptr,
@@ -4881,7 +4931,8 @@ static bool LoadFromFile(const std::wstring& path,
                          int* outDesktopTaskbarStyle = nullptr,
                          int* outDesktopTaskbarWidthMode = nullptr,
                          int* outDesktopTaskbarLiftPx = nullptr,
-                         ClearMacDockState* outDock = nullptr) {
+                         ClearMacDockState* outDock = nullptr,
+                         bool* outUiLocked = nullptr) {
     if (path.empty() || !outGroups) {
         return false;
     }
@@ -4921,7 +4972,7 @@ static bool LoadFromFile(const std::wstring& path,
     if (!DeserializeGroups(contents, outGroups, outPlusCorner, outClock,
                            outStats, outTodo, outFocus, outAutoHideTaskbar,
                            outDesktopTaskbarStyle, outDesktopTaskbarWidthMode,
-                           outDesktopTaskbarLiftPx, outDock)) {
+                           outDesktopTaskbarLiftPx, outDock, outUiLocked)) {
         Wh_Log(L"Groups: corrupt persistence file ignored: \"%ls\"",
                path.c_str());
         return false;
@@ -5404,6 +5455,348 @@ static HFONT CreateClockFont(int heightPx,
     return CreateUiFont(heightPx, weight, true);
 }
 
+static RasterFontInfo QueryRasterFontInfo(const std::wstring& family) {
+    RasterFontInfo empty;
+    if (family.empty()) {
+        return empty;
+    }
+    std::wstring key = family;
+    if (key.size() > LF_FACESIZE - 1) {
+        key.resize(LF_FACESIZE - 1);
+    }
+    if (!key.empty()) {
+        CharLowerBuffW(key.data(), static_cast<DWORD>(key.size()));
+    }
+
+    static SRWLOCK s_lock = SRWLOCK_INIT;
+    static std::unordered_map<std::wstring, RasterFontInfo> s_cache;
+
+    AcquireSRWLockShared(&s_lock);
+    auto it = s_cache.find(key);
+    if (it != s_cache.end()) {
+        RasterFontInfo cached = it->second;
+        ReleaseSRWLockShared(&s_lock);
+        return cached;
+    }
+    ReleaseSRWLockShared(&s_lock);
+
+    struct EnumState {
+        bool sawRaster = false;
+        bool sawNonRaster = false;
+        std::vector<int> heights;
+    } state;
+
+    HDC hdc = CreateCompatibleDC(nullptr);
+    if (hdc) {
+        LOGFONTW lf = {};
+        lf.lfCharSet = DEFAULT_CHARSET;
+        wcsncpy_s(lf.lfFaceName, LF_FACESIZE, family.c_str(), _TRUNCATE);
+        auto cb = [](const LOGFONTW* elf, const TEXTMETRICW*, DWORD fontType,
+                     LPARAM lParam) -> int {
+            auto* st = reinterpret_cast<EnumState*>(lParam);
+            if ((fontType & RASTER_FONTTYPE) != 0) {
+                st->sawRaster = true;
+                if (elf && elf->lfHeight > 0) {
+                    st->heights.push_back(static_cast<int>(elf->lfHeight));
+                }
+            } else {
+                st->sawNonRaster = true;
+            }
+            return 1;
+        };
+        EnumFontFamiliesExW(hdc, &lf, cb, reinterpret_cast<LPARAM>(&state), 0);
+        DeleteDC(hdc);
+    }
+
+    RasterFontInfo info;
+    if (state.sawRaster && !state.sawNonRaster && !state.heights.empty()) {
+        std::sort(state.heights.begin(), state.heights.end());
+        state.heights.erase(
+            std::unique(state.heights.begin(), state.heights.end()),
+            state.heights.end());
+        info.isRaster = true;
+        info.nativeHeights = std::move(state.heights);
+        info.maxNativeH = info.nativeHeights.back();
+    }
+
+    AcquireSRWLockExclusive(&s_lock);
+    if (s_cache.size() >= 64) {
+        s_cache.clear();
+    }
+    s_cache[key] = info;
+    ReleaseSRWLockExclusive(&s_lock);
+    return info;
+}
+
+static RasterFontPlan ChooseRasterPlan(const std::wstring& family,
+                                       int heightPx) {
+    RasterFontPlan plan;
+    if (family.empty() || heightPx == 0) {
+        return plan;
+    }
+    int targetH = heightPx < 0 ? -heightPx : heightPx;
+    RasterFontInfo info = QueryRasterFontInfo(family);
+    if (!info.isRaster || info.nativeHeights.empty() || info.maxNativeH <= 0) {
+        return plan;
+    }
+    if (targetH <= info.maxNativeH) {
+        return plan;
+    }
+    // Windows GDI caps raster font upscaling at 5x horizontally and 8x
+    // vertically, distorting tall sizes (and eventually falling back to
+    // TrueType). Render a native strike at 1x and scale uniformly instead.
+    if (targetH < info.maxNativeH * 2) {
+        int bestH = info.maxNativeH;
+        int bestScale = 2;
+        int bestErr = abs(bestH * bestScale - targetH);
+        for (int nh : info.nativeHeights) {
+            if (nh <= 0) {
+                continue;
+            }
+            int s = (targetH + nh / 2) / nh;
+            if (s < 2) {
+                s = 2;
+            }
+            int err = abs(nh * s - targetH);
+            if (err < bestErr || (err == bestErr && nh > bestH)) {
+                bestErr = err;
+                bestH = nh;
+                bestScale = s;
+            }
+        }
+        plan.active = true;
+        plan.nativeH = bestH;
+        plan.scale = bestScale;
+        return plan;
+    }
+    int scale = (targetH + info.maxNativeH / 2) / info.maxNativeH;
+    if (scale < 2) {
+        scale = 2;
+    }
+    plan.active = true;
+    plan.nativeH = info.maxNativeH;
+    plan.scale = scale;
+    return plan;
+}
+
+static HFONT CreateRasterBaseFont(int nativeH,
+                                  int weight,
+                                  const std::wstring& family) {
+    HFONT f = CreateFontW(
+        std::max(1, nativeH), 0, 0, 0, weight, FALSE, FALSE, FALSE,
+        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+        NONANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, family.c_str());
+    if (f) {
+        return f;
+    }
+    return CreateClockFont(-std::max(1, nativeH), weight, family);
+}
+
+static bool DrawRasterTextScaled(HDC hdc,
+                                 HFONT baseFont,
+                                 int scale,
+                                 LPCWSTR text,
+                                 int len,
+                                 const RECT& rc,
+                                 UINT fmt,
+                                 COLORREF color,
+                                 bool drawShadow,
+                                 COLORREF shadowColor,
+                                 int shadowOffY) {
+    if (!hdc || !baseFont || !text || scale < 2) {
+        return false;
+    }
+    if (len < 0) {
+        len = static_cast<int>(wcslen(text));
+    }
+    if (len <= 0) {
+        return true;
+    }
+
+    HDC srcDc = CreateCompatibleDC(nullptr);
+    if (!srcDc) {
+        return false;
+    }
+    HGDIOBJ prevSrcFont = SelectObject(srcDc, baseFont);
+    TEXTMETRICW tm = {};
+    if (!GetTextMetricsW(srcDc, &tm) ||
+        (tm.tmPitchAndFamily & (TMPF_VECTOR | TMPF_TRUETYPE)) != 0) {
+        SelectObject(srcDc, prevSrcFont);
+        DeleteDC(srcDc);
+        return false;
+    }
+
+    SIZE ext = {};
+    if (!GetTextExtentPoint32W(srcDc, text, len, &ext) || ext.cx <= 0 ||
+        ext.cy <= 0) {
+        SelectObject(srcDc, prevSrcFont);
+        DeleteDC(srcDc);
+        return false;
+    }
+
+    int padX = std::max(8, static_cast<int>(tm.tmOverhang) + 8);
+    int padY = std::max(4, static_cast<int>(ext.cy) / 4);
+    int bw = std::min(1024, static_cast<int>(ext.cx) + padX * 2);
+    int bh = std::min(256, static_cast<int>(ext.cy) + padY * 2);
+
+    BITMAPINFO srcBmi = {};
+    srcBmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    srcBmi.bmiHeader.biWidth = bw;
+    srcBmi.bmiHeader.biHeight = -bh;
+    srcBmi.bmiHeader.biPlanes = 1;
+    srcBmi.bmiHeader.biBitCount = 32;
+    srcBmi.bmiHeader.biCompression = BI_RGB;
+
+    void* srcBits = nullptr;
+    HBITMAP srcDib = CreateDIBSection(nullptr, &srcBmi, DIB_RGB_COLORS,
+                                      &srcBits, nullptr, 0);
+    if (!srcDib || !srcBits) {
+        if (srcDib) DeleteObject(srcDib);
+        SelectObject(srcDc, prevSrcFont);
+        DeleteDC(srcDc);
+        return false;
+    }
+
+    HGDIOBJ prevSrcBmp = SelectObject(srcDc, srcDib);
+    ZeroMemory(srcBits, static_cast<size_t>(bw) * bh * 4);
+    SetBkMode(srcDc, TRANSPARENT);
+    SetTextColor(srcDc, RGB(255, 255, 255));
+    RECT drawRc = {padX, padY, bw, bh};
+    CallRawDrawTextW(srcDc, text, len, &drawRc,
+                     DT_SINGLELINE | DT_LEFT | DT_TOP | DT_NOPREFIX |
+                         DT_NOCLIP);
+    GdiFlush();
+
+    const uint32_t* srcPx = static_cast<const uint32_t*>(srcBits);
+    int minX = bw, minY = bh, maxX = -1, maxY = -1;
+    for (int y = 0; y < bh; y++) {
+        const uint32_t* row = srcPx + static_cast<size_t>(y) * bw;
+        for (int x = 0; x < bw; x++) {
+            if ((row[x] & 0x00FFFFFFu) != 0) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+    }
+
+    if (maxX < minX || maxY < minY) {
+        SelectObject(srcDc, prevSrcBmp);
+        SelectObject(srcDc, prevSrcFont);
+        DeleteObject(srcDib);
+        DeleteDC(srcDc);
+        return true;
+    }
+
+    int inkW1 = maxX - minX + 1;
+    int inkH1 = maxY - minY + 1;
+    int outW = inkW1 * scale;
+    int outH = inkH1 * scale;
+    if (outW <= 0 || outH <= 0 || outW > 4096 || outH > 2048) {
+        SelectObject(srcDc, prevSrcBmp);
+        SelectObject(srcDc, prevSrcFont);
+        DeleteObject(srcDib);
+        DeleteDC(srcDc);
+        return false;
+    }
+
+    BITMAPINFO outBmi = {};
+    outBmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    outBmi.bmiHeader.biWidth = outW;
+    outBmi.bmiHeader.biHeight = -outH;
+    outBmi.bmiHeader.biPlanes = 1;
+    outBmi.bmiHeader.biBitCount = 32;
+    outBmi.bmiHeader.biCompression = BI_RGB;
+
+    void* outBits = nullptr;
+    HBITMAP outDib = CreateDIBSection(nullptr, &outBmi, DIB_RGB_COLORS,
+                                      &outBits, nullptr, 0);
+    HDC outDc = CreateCompatibleDC(nullptr);
+    if (!outDib || !outBits || !outDc) {
+        if (outDc) DeleteDC(outDc);
+        if (outDib) DeleteObject(outDib);
+        SelectObject(srcDc, prevSrcBmp);
+        SelectObject(srcDc, prevSrcFont);
+        DeleteObject(srcDib);
+        DeleteDC(srcDc);
+        return false;
+    }
+    HGDIOBJ prevOutBmp = SelectObject(outDc, outDib);
+
+    int inkL1 = minX - padX;
+    int inkT1 = minY - padY;
+    int textW = ext.cx * scale;
+    int textH = ext.cy * scale;
+
+    int baseX = rc.left;
+    if ((fmt & DT_CENTER) != 0) {
+        baseX = (rc.left + rc.right - textW) / 2;
+    } else if ((fmt & DT_RIGHT) != 0) {
+        baseX = rc.right - textW;
+    }
+    int baseY = rc.top;
+    if ((fmt & DT_VCENTER) != 0) {
+        baseY = (rc.top + rc.bottom - textH) / 2;
+    } else if ((fmt & DT_BOTTOM) != 0) {
+        baseY = rc.bottom - textH;
+    }
+    int dstX = baseX + inkL1 * scale;
+    int dstY = baseY + inkT1 * scale;
+
+    int saved = 0;
+    if ((fmt & DT_NOCLIP) == 0) {
+        saved = SaveDC(hdc);
+        IntersectClipRect(hdc, rc.left, rc.top, rc.right, rc.bottom);
+    }
+
+    BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    uint32_t* outPx = static_cast<uint32_t*>(outBits);
+    auto blitTint = [&](COLORREF col, int ox, int oy) {
+        uint32_t fgArgb = 0xFF000000u |
+                          (static_cast<uint32_t>(GetRValue(col)) << 16) |
+                          (static_cast<uint32_t>(GetGValue(col)) << 8) |
+                          static_cast<uint32_t>(GetBValue(col));
+        for (int sy = 0; sy < inkH1; sy++) {
+            const uint32_t* sRow =
+                srcPx + static_cast<size_t>(minY + sy) * bw + minX;
+            uint32_t* dRow0 =
+                outPx + static_cast<size_t>(sy * scale) * outW;
+            for (int sx = 0; sx < inkW1; sx++) {
+                uint32_t p = (sRow[sx] & 0x00FFFFFFu) != 0 ? fgArgb : 0u;
+                uint32_t* dp = dRow0 + sx * scale;
+                for (int k = 0; k < scale; k++) {
+                    dp[k] = p;
+                }
+            }
+            for (int k = 1; k < scale; k++) {
+                memcpy(dRow0 + static_cast<size_t>(k) * outW, dRow0,
+                       static_cast<size_t>(outW) * 4);
+            }
+        }
+        GdiAlphaBlend(hdc, dstX + ox, dstY + oy, outW, outH, outDc, 0, 0, outW,
+                      outH, bf);
+    };
+
+    if (drawShadow && shadowOffY != 0) {
+        blitTint(shadowColor, 0, shadowOffY);
+    }
+    blitTint(color, 0, 0);
+
+    if (saved) {
+        RestoreDC(hdc, saved);
+    }
+
+    SelectObject(outDc, prevOutBmp);
+    DeleteObject(outDib);
+    DeleteDC(outDc);
+    SelectObject(srcDc, prevSrcBmp);
+    SelectObject(srcDc, prevSrcFont);
+    DeleteObject(srcDib);
+    DeleteDC(srcDc);
+    return true;
+}
+
 static HFONT CreateUiTextFont(int heightPx, int weight, bool strikeout) {
     // Crisp modern Windows 11 display typography (with clean Arabic fallback).
     static constexpr PCWSTR kFamilies[] = {
@@ -5599,13 +5992,15 @@ public:
         m_desktopTaskbarWidthMode = 0;  // 0=Mini macOS, 1=Compact, 2=Medium, 3=Wide
         m_desktopTaskbarLiftPx = 18;
         m_dock = ClearMacDockState{};
+        m_uiLocked = false;
         m_loaded = true;
         GroupPersistence::LoadFromFile(m_storagePath, &m_groups, nullptr,
                                        &m_clock, &m_stats, &m_todo, &m_focus,
                                        &m_autoHideTaskbarOnDesktop,
                                        &m_desktopTaskbarStyle,
                                        &m_desktopTaskbarWidthMode,
-                                       &m_desktopTaskbarLiftPx, &m_dock);
+                                       &m_desktopTaskbarLiftPx, &m_dock,
+                                       &m_uiLocked);
         if (g_settings.desktop_taskbar_mode == 1) {
             m_desktopTaskbarStyle = 4;  // Overrides stale style=0 from older JSON.
         } else if (g_settings.desktop_taskbar_mode == 2) {
@@ -5619,10 +6014,10 @@ public:
                             GetTickCount64());
         m_reconciledOnce = false;
         m_lastFingerprint = 0;
-        Wh_Log(L"Groups v1.5.1: loaded %u group(s) from \"%ls\" | tbMode=%d tbStyle=%d autoHide=%d",
+        Wh_Log(L"Groups v1.9.0: loaded %u group(s) from \"%ls\" | tbMode=%d tbStyle=%d autoHide=%d uiLocked=%d",
                static_cast<UINT>(m_groups.size()), m_storagePath.c_str(),
                g_settings.desktop_taskbar_mode, m_desktopTaskbarStyle,
-               m_autoHideTaskbarOnDesktop ? 1 : 0);
+               m_autoHideTaskbarOnDesktop ? 1 : 0, m_uiLocked ? 1 : 0);
     }
 
     void SaveNow() {
@@ -5638,7 +6033,8 @@ public:
                                          &m_autoHideTaskbarOnDesktop,
                                          &m_desktopTaskbarStyle,
                                          &m_desktopTaskbarWidthMode,
-                                         &m_desktopTaskbarLiftPx, &m_dock)) {
+                                         &m_desktopTaskbarLiftPx, &m_dock,
+                                         &m_uiLocked)) {
             m_dirty = false;
         }
     }
@@ -7056,6 +7452,7 @@ public:
     }
 
     bool IsWidgetLocked(WidgetKind kind) const {
+        if (m_uiLocked) return true;
         switch (kind) {
             case WidgetKind::Clock: return m_clock.locked;
             case WidgetKind::Stats: return m_stats.locked;
@@ -7199,6 +7596,13 @@ private:
     std::vector<DesktopGroup> m_groups;
     std::wstring m_storagePath;
     int m_plusCorner = 1;
+public:
+    // Active DWM drag-proxy flags (desktop thread only). When m_proxyActive is
+    // true, the dragged group/widget is already floating on DSC_DragProxy_v1 so
+    // PaintAll skips drawing the resting copy underneath.
+    bool m_proxyActive = false;
+    bool m_uiLocked = false;
+private:
     bool m_loaded = false;
     bool m_dirty = false;
     bool m_reconciledOnce = false;
@@ -7209,7 +7613,10 @@ private:
 // GroupRenderer (cached SDF anti-aliased rounded containers & "+" button)
 // ---------------------------------------------------------------------------
 
+class GroupDragHandler;
+
 class GroupRenderer {
+    friend class GroupDragHandler;
 public:
     void Clear() {
         for (auto& entry : m_surfaceCache) {
@@ -7235,6 +7642,10 @@ public:
         if (m_inkDc) {
             DeleteDC(m_inkDc);
             m_inkDc = nullptr;
+        }
+        if (m_blitDc) {
+            DeleteDC(m_blitDc);
+            m_blitDc = nullptr;
         }
         m_inkBits = nullptr;
         m_inkW = 0;
@@ -7328,11 +7739,16 @@ public:
             if (IntersectRect(&hit, &temp.effectiveRect, &activeClip)) {
                 PaintGroup(hdc, temp, dpi, false, false, false, false, false,
                            false, false, false, 0.0f,
-                           static_cast<BYTE>(alpha * 255.0f));
+                           static_cast<BYTE>(alpha * 255.0f),
+                           manager.m_uiLocked);
             }
         }
 
         for (const DesktopGroup& g : manager.Groups()) {
+            if (manager.m_proxyActive &&
+                manager.m_activeDragGroupIds.count(g.id) != 0) {
+                continue;
+            }
             RECT displayRect = manager.GetDisplayRect(g);
             RECT shadowBound = displayRect;
             InflateRect(&shadowBound, ScaleDpi(10, dpi), ScaleDpi(10, dpi));
@@ -7363,19 +7779,30 @@ public:
             visual.effectiveRect = displayRect;
             PaintGroup(hdc, visual, dpi, isHovered, isDropTarget, isDragging,
                        isSelected, false, lockHovered, resizeHovered,
-                       isEditing, hoverFactor, masterAlpha);
+                       isEditing, hoverFactor, masterAlpha, manager.m_uiLocked);
         }
 
-        if (manager.m_clock.enabled) {
+        if (manager.m_clock.enabled &&
+            !(manager.m_proxyActive && manager.m_clockDragging &&
+              !manager.m_clockResizing)) {
             PaintClockWidget(hdc, listView, manager, dpi, activeClip);
         }
-        if (manager.m_stats.enabled) {
+        if (manager.m_stats.enabled &&
+            !(manager.m_proxyActive &&
+              manager.m_draggingWidget == WidgetKind::Stats &&
+              !manager.m_resizingWidget)) {
             PaintStatsWidget(hdc, listView, manager, dpi, activeClip);
         }
-        if (manager.m_focus.enabled) {
+        if (manager.m_focus.enabled &&
+            !(manager.m_proxyActive &&
+              manager.m_draggingWidget == WidgetKind::Focus &&
+              !manager.m_resizingWidget)) {
             PaintFocusWidget(hdc, listView, manager, dpi, activeClip);
         }
-        if (manager.m_todo.enabled) {
+        if (manager.m_todo.enabled &&
+            !(manager.m_proxyActive &&
+              manager.m_draggingWidget == WidgetKind::Todo &&
+              !manager.m_resizingWidget)) {
             PaintTodoWidget(hdc, listView, manager, dpi, activeClip);
         }
 
@@ -7495,11 +7922,12 @@ private:
         }
     };
 
-    static constexpr size_t kMaxSurfaceCache = 96;
+    static constexpr size_t kMaxSurfaceCache = 192;
     static constexpr size_t kMaxInkCache = 16;
     std::unordered_map<SurfaceKey, Surface, SurfaceKeyHash> m_surfaceCache;
     std::unordered_map<PlusKey, Surface, PlusKeyHash> m_plusCache;
     std::unordered_map<InkCacheKey, InkMetrics, InkCacheKeyHash> m_inkCache;
+    HDC m_blitDc = nullptr;
     HDC m_inkDc = nullptr;
     HBITMAP m_inkDib = nullptr;
     HGDIOBJ m_inkOldBmp = nullptr;
@@ -7512,12 +7940,14 @@ private:
                                     int fontWeight,
                                     int heightPx,
                                     LPCWSTR text,
-                                    int len) {
+                                    int len,
+                                    int rasterScale = 1) {
         InkMetrics res;
         if (!font || !text || len <= 0) {
             return res;
         }
 
+        int effScale = std::max(1, rasterScale);
         InkCacheKey key{fontFamily, fontWeight, heightPx,
                         std::wstring(text, len)};
         auto it = m_inkCache.find(key);
@@ -7607,12 +8037,25 @@ private:
                     }
                 }
                 if (maxX >= minX && maxY >= minY) {
-                    res.ink.left = minX - padX;
-                    res.ink.top = minY - padY;
-                    res.ink.right = maxX + 1 - padX;
-                    res.ink.bottom = maxY + 1 - padY;
+                    res.ink.left = (minX - padX) * effScale;
+                    res.ink.top = (minY - padY) * effScale;
+                    res.ink.right = (maxX + 1 - padX) * effScale;
+                    res.ink.bottom = (maxY + 1 - padY) * effScale;
                     res.valid = true;
+                } else {
+                    res.ink.left *= effScale;
+                    res.ink.top *= effScale;
+                    res.ink.right *= effScale;
+                    res.ink.bottom *= effScale;
                 }
+            }
+        }
+        if (effScale > 1) {
+            res.advanceW *= effScale;
+            res.lineH *= effScale;
+            if (!res.valid) {
+                res.ink.right = res.advanceW;
+                res.ink.bottom = res.lineH;
             }
         }
 
@@ -7991,17 +8434,18 @@ private:
         if (!surf.bitmap || constAlpha == 0) {
             return;
         }
-        HDC memDC = CreateCompatibleDC(hdc);
-        if (!memDC) {
-            return;
+        if (!m_blitDc) {
+            m_blitDc = CreateCompatibleDC(hdc);
+            if (!m_blitDc) {
+                return;
+            }
         }
-        HGDIOBJ old = SelectObject(memDC, surf.bitmap);
+        HGDIOBJ old = SelectObject(m_blitDc, surf.bitmap);
         BLENDFUNCTION bf = {AC_SRC_OVER, 0, constAlpha, AC_SRC_ALPHA};
         GdiAlphaBlend(hdc, x, y, dstW > 0 ? dstW : surf.width,
-                      dstH > 0 ? dstH : surf.height, memDC, 0, 0, surf.width,
+                      dstH > 0 ? dstH : surf.height, m_blitDc, 0, 0, surf.width,
                       surf.height, bf);
-        SelectObject(memDC, old);
-        DeleteDC(memDC);
+        SelectObject(m_blitDc, old);
     }
 
     void PaintGroup(HDC hdc,
@@ -8016,7 +8460,8 @@ private:
                     bool resizeHovered,
                     bool isEditing,
                     float hoverFactor,
-                    BYTE masterAlpha) {
+                    BYTE masterAlpha,
+                    bool uiLocked = false) {
         int w = g.effectiveRect.right - g.effectiveRect.left;
         int h = g.effectiveRect.bottom - g.effectiveRect.top;
         if (w <= 0 || h <= 0 || masterAlpha == 0) {
@@ -8053,6 +8498,13 @@ private:
             }
         }
 
+        // Quantize hover factor to 4 cache slots so hover fades stay smooth
+        // without regenerating dozens of SDF bitmaps per animation.
+        float qHover = 0.0f;
+        if (hoverFactor >= 0.80f) qHover = 1.0f;
+        else if (hoverFactor >= 0.48f) qHover = 0.67f;
+        else if (hoverFactor >= 0.16f) qHover = 0.34f;
+
         bool lightBg = IsLightColor(g.bgColor);
         SurfaceKey key;
         key.width = w;
@@ -8064,9 +8516,9 @@ private:
             effOpacity = std::min(255, effOpacity + 28);
         } else if (isDragging) {
             effOpacity = std::min(255, effOpacity + 18);
-        } else if (hoverFactor > 0.01f) {
+        } else if (qHover > 0.01f) {
             effOpacity =
-                std::min(255, effOpacity + static_cast<int>(10 * hoverFactor));
+                std::min(255, effOpacity + static_cast<int>(10 * qHover));
         }
         key.opacity = static_cast<BYTE>(effOpacity);
         if (isDropTarget) {
@@ -8082,9 +8534,9 @@ private:
             int bdA = g.borderOpacity;
             if (isDragging) {
                 bdA = std::min(220, bdA + 55);
-            } else if (hoverFactor > 0.01f) {
+            } else if (qHover > 0.01f) {
                 bdA = std::min(
-                    195, bdA + static_cast<int>(32 * hoverFactor));
+                    195, bdA + static_cast<int>(32 * qHover));
             }
             key.borderOpacity = static_cast<BYTE>(bdA);
             key.borderWidthPx = std::max(1, ScaleDpi(1, dpi));
@@ -8181,7 +8633,7 @@ private:
         }
 
         // Subtle corner resize grip, hidden when locked and smoothly visible on hover.
-        if (!g.locked &&
+        if (!g.locked && !uiLocked &&
             (isHovered || isDragging || isDropTarget || hoverFactor > 0.08f)) {
             COLORREF gripCol = resizeHovered ? textColor : mutedColor;
             HPEN gripPen = CreatePen(PS_SOLID, std::max(1, ScaleDpi(1, dpi)),
@@ -8482,10 +8934,15 @@ private:
             GetDateFormatEx(LOCALE_NAME_USER_DEFAULT, 0, &st, L"ddd d", dayBuf,
                             ARRAYSIZE(dayBuf), nullptr);
             CharUpperW(dayBuf);
-            HFONT f = CreateClockFont(
-                -MulDiv(static_cast<int>(8 * ck.SizeScale() + 0.5f), dpi, 72),
-                FW_SEMIBOLD, ck.fontFamily);
-            HGDIOBJ of = f ? SelectObject(hdc, f) : nullptr;
+            int dialFontPx =
+                -MulDiv(static_cast<int>(8 * ck.SizeScale() + 0.5f), dpi, 72);
+            RasterFontPlan dialPlan =
+                ChooseRasterPlan(ck.fontFamily, dialFontPx);
+            HFONT f = dialPlan.active
+                          ? CreateRasterBaseFont(dialPlan.nativeH, FW_SEMIBOLD,
+                                                 ck.fontFamily)
+                          : CreateClockFont(dialFontPx, FW_SEMIBOLD,
+                                            ck.fontFamily);
             int cy = rect.top + static_cast<int>(size * 0.67f);
             RECT dr = {rect.left, cy - ScaleDpi(9, dpi), rect.right,
                        cy + ScaleDpi(9, dpi)};
@@ -8494,13 +8951,23 @@ private:
                 (!ck.showBackground)
                     ? RGB(224, 230, 242)
                     : (lightBg ? RGB(82, 88, 102) : RGB(192, 198, 212));
-            SetTextColor(hdc,
-                         ck.useCustomDateColor ? ck.dateColor : autoDateCol);
-            CallRawDrawTextW(hdc, dayBuf, -1, &dr,
-                             DT_SINGLELINE | DT_CENTER | DT_VCENTER |
-                                 DT_NOPREFIX);
-            if (of) SelectObject(hdc, of);
-            if (f) DeleteObject(f);
+            COLORREF effDateCol =
+                ck.useCustomDateColor ? ck.dateColor : autoDateCol;
+            if (dialPlan.active &&
+                DrawRasterTextScaled(
+                    hdc, f, dialPlan.scale, dayBuf, -1, dr,
+                    DT_SINGLELINE | DT_CENTER | DT_VCENTER | DT_NOPREFIX,
+                    effDateCol)) {
+                if (f) DeleteObject(f);
+            } else {
+                HGDIOBJ of = f ? SelectObject(hdc, f) : nullptr;
+                SetTextColor(hdc, effDateCol);
+                CallRawDrawTextW(hdc, dayBuf, -1, &dr,
+                                 DT_SINGLELINE | DT_CENTER | DT_VCENTER |
+                                     DT_NOPREFIX);
+                if (of) SelectObject(hdc, of);
+                if (f) DeleteObject(f);
+            }
         }
 
         Surface s{dib, size, size};
@@ -8651,42 +9118,59 @@ private:
                 static_cast<int>((ck.showSeconds ? 36 : 46) * s + 0.5f);
             int timeHeightPx = -MulDiv(timePt, dpi, 72);
             int effWeight = std::clamp(ck.fontWeight, 100, 900);
+            RasterFontPlan timePlan =
+                ChooseRasterPlan(ck.fontFamily, timeHeightPx);
             HFONT timeFont =
-                CreateClockFont(timeHeightPx, effWeight, ck.fontFamily);
+                timePlan.active
+                    ? CreateRasterBaseFont(timePlan.nativeH, effWeight,
+                                           ck.fontFamily)
+                    : CreateClockFont(timeHeightPx, effWeight, ck.fontFamily);
             HGDIOBJ oldFont = timeFont ? SelectObject(hdc, timeFont) : nullptr;
 
             int timeLen = static_cast<int>(wcslen(timeBuf));
             InkMetrics tInk = MeasureTextInkBounds(
                 timeFont, ck.fontFamily, effWeight, timeHeightPx, timeBuf,
-                timeLen);
+                timeLen, timePlan.active ? timePlan.scale : 1);
 
             HFONT ampmFont = nullptr;
+            RasterFontPlan ampmPlan;
             InkMetrics aInk;
             int ampmWeight = std::max(FW_MEDIUM, effWeight);
             int ampmHeightPx =
                 -MulDiv(static_cast<int>(12 * s + 0.5f), dpi, 72);
             if (!ck.is24Hour) {
+                ampmPlan = ChooseRasterPlan(ck.fontFamily, ampmHeightPx);
                 ampmFont =
-                    CreateClockFont(ampmHeightPx, ampmWeight, ck.fontFamily);
+                    ampmPlan.active
+                        ? CreateRasterBaseFont(ampmPlan.nativeH, ampmWeight,
+                                               ck.fontFamily)
+                        : CreateClockFont(ampmHeightPx, ampmWeight,
+                                          ck.fontFamily);
                 if (ampmFont) {
-                    aInk = MeasureTextInkBounds(ampmFont, ck.fontFamily,
-                                                ampmWeight, ampmHeightPx, ampm,
-                                                2);
+                    aInk = MeasureTextInkBounds(
+                        ampmFont, ck.fontFamily, ampmWeight, ampmHeightPx, ampm,
+                        2, ampmPlan.active ? ampmPlan.scale : 1);
                 }
             }
 
             HFONT dateFont = nullptr;
+            RasterFontPlan datePlan;
             InkMetrics dInk;
             int dateLen = static_cast<int>(wcslen(dateBuf));
             int dateHeightPx = -MulDiv(
                 static_cast<int>(std::max(7.0f, 9.5f * s) + 0.5f), dpi, 72);
             if (ck.showDate && dateLen > 0) {
+                datePlan = ChooseRasterPlan(ck.fontFamily, dateHeightPx);
                 dateFont =
-                    CreateClockFont(dateHeightPx, FW_SEMIBOLD, ck.fontFamily);
+                    datePlan.active
+                        ? CreateRasterBaseFont(datePlan.nativeH, FW_SEMIBOLD,
+                                               ck.fontFamily)
+                        : CreateClockFont(dateHeightPx, FW_SEMIBOLD,
+                                          ck.fontFamily);
                 if (dateFont) {
-                    dInk = MeasureTextInkBounds(dateFont, ck.fontFamily,
-                                                FW_SEMIBOLD, dateHeightPx,
-                                                dateBuf, dateLen);
+                    dInk = MeasureTextInkBounds(
+                        dateFont, ck.fontFamily, FW_SEMIBOLD, dateHeightPx,
+                        dateBuf, dateLen, datePlan.active ? datePlan.scale : 1);
                 }
             }
 
@@ -8748,7 +9232,12 @@ private:
                                                 static_cast<int>(tInk.ink.bottom)) +
                                ScaleDpi(6, dpi)};
             if (timeFont) SelectObject(hdc, timeFont);
-            if (shOff > 0) {
+            if (timePlan.active &&
+                DrawRasterTextScaled(
+                    hdc, timeFont, timePlan.scale, timeBuf, timeLen, timeRc,
+                    DT_SINGLELINE | DT_LEFT | DT_TOP | DT_NOPREFIX | DT_NOCLIP,
+                    fg, shOff > 0, shadowCol, shOff)) {
+            } else if (shOff > 0) {
                 DrawSoftTextShadow(hdc, timeBuf, timeLen, timeRc,
                                    DT_SINGLELINE | DT_LEFT | DT_TOP |
                                        DT_NOPREFIX | DT_NOCLIP,
@@ -8773,7 +9262,13 @@ private:
                                  std::max(aInk.lineH,
                                           static_cast<int>(aInk.ink.bottom)) +
                                  ScaleDpi(6, dpi)};
-                if (shOff > 0) {
+                if (ampmPlan.active &&
+                    DrawRasterTextScaled(
+                        hdc, ampmFont, ampmPlan.scale, ampm, 2, apRc,
+                        DT_SINGLELINE | DT_LEFT | DT_TOP | DT_NOPREFIX |
+                            DT_NOCLIP,
+                        ck.accentColor, shOff > 0, shadowCol, 1)) {
+                } else if (shOff > 0) {
                     DrawSoftTextShadow(hdc, ampm, 2, apRc,
                                        DT_SINGLELINE | DT_LEFT | DT_TOP |
                                            DT_NOPREFIX | DT_NOCLIP,
@@ -8804,7 +9299,13 @@ private:
                             std::max(dInk.lineH,
                                      static_cast<int>(dInk.ink.bottom)) +
                             ScaleDpi(6, dpi)};
-                    if (shOff > 0) {
+                    if (datePlan.active &&
+                        DrawRasterTextScaled(
+                            hdc, dateFont, datePlan.scale, dateBuf, dateLen, dr,
+                            DT_SINGLELINE | DT_LEFT | DT_TOP | DT_NOPREFIX |
+                                DT_NOCLIP,
+                            muted, shOff > 0, shadowCol, 1)) {
+                    } else if (shOff > 0) {
                         DrawSoftTextShadow(hdc, dateBuf, dateLen, dr,
                                            DT_SINGLELINE | DT_LEFT | DT_TOP |
                                                DT_NOPREFIX | DT_NOCLIP,
@@ -8822,7 +9323,12 @@ private:
                                    std::max(dInk.lineH,
                                             static_cast<int>(dInk.ink.bottom)) +
                                    ScaleDpi(6, dpi)};
-                    if (shOff > 0) {
+                    if (datePlan.active &&
+                        DrawRasterTextScaled(
+                            hdc, dateFont, datePlan.scale, dateBuf, dateLen, dr,
+                            DT_SINGLELINE | DT_CENTER | DT_TOP | DT_NOPREFIX,
+                            muted, shOff > 0, shadowCol, 1)) {
+                    } else if (shOff > 0) {
                         DrawSoftTextShadow(hdc, dateBuf, dateLen, dr,
                                            DT_SINGLELINE | DT_CENTER | DT_TOP |
                                                DT_END_ELLIPSIS | DT_NOPREFIX,
@@ -8851,8 +9357,9 @@ private:
         }
 
         // Corner resize grip (matches groups) + live scale pill while resizing.
-        if (!ck.locked && (manager.m_clockHovered || manager.m_clockDragging ||
-                           manager.m_clockResizing)) {
+        if (!ck.locked && !manager.m_uiLocked &&
+            (manager.m_clockHovered || manager.m_clockDragging ||
+             manager.m_clockResizing)) {
             bool activeResize = manager.m_clockResizing ||
                                 IsClockResizePart(manager.m_clockHoverPart);
             bool lightGrip = !isFloating && lightBg;
@@ -9510,7 +10017,7 @@ private:
             if (vf) DeleteObject(vf);
         }
 
-        if (!st.locked) {
+        if (!st.locked && !manager.m_uiLocked) {
             PaintWidgetGrip(hdc, rect, st.cornerRadius, st.showBackground,
                             st.bgColor, hovered, dragging, resizing,
                             resizing ||
@@ -9588,20 +10095,35 @@ private:
                                                         : L"FOCUS");
 
         SetBkMode(hdc, TRANSPARENT);
-        HFONT tf = CreateCustomFont(
-            -MulDiv(static_cast<int>(std::max(12.0f, 21.0f * s) + 0.5f), dpi,
-                    72),
-            FW_BOLD, fw.fontFamily, false, true);
+        int focusTimePx = -MulDiv(
+            static_cast<int>(std::max(12.0f, 21.0f * s) + 0.5f), dpi, 72);
+        RasterFontPlan tfPlan = ChooseRasterPlan(fw.fontFamily, focusTimePx);
+        HFONT tf = tfPlan.active
+                       ? CreateRasterBaseFont(tfPlan.nativeH, FW_BOLD,
+                                              fw.fontFamily)
+                       : CreateCustomFont(focusTimePx, FW_BOLD, fw.fontFamily,
+                                          false, true);
         HGDIOBJ oldF = tf ? SelectObject(hdc, tf) : nullptr;
         SIZE tSz = {};
         GetTextExtentPoint32W(hdc, tBuf, static_cast<int>(wcslen(tBuf)), &tSz);
+        if (tfPlan.active) {
+            tSz.cx *= tfPlan.scale;
+            tSz.cy *= tfPlan.scale;
+        }
         int tx = dotCx + badgeSz / 2 +
                  ScaleDpi(static_cast<int>(10 * s + 0.5f), dpi);
         RECT tr = {tx, rect.top - ScaleDpi(1, dpi), tx + tSz.cx + ScaleDpi(6, dpi),
                    rect.bottom - ScaleDpi(1, dpi)};
-        SetTextColor(hdc, fg);
-        CallRawDrawTextW(hdc, tBuf, -1, &tr,
-                         DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_NOPREFIX);
+        if (tfPlan.active &&
+            DrawRasterTextScaled(
+                hdc, tf, tfPlan.scale, tBuf, -1, tr,
+                DT_SINGLELINE | DT_LEFT | DT_VCENTER | DT_NOPREFIX, fg)) {
+        } else {
+            SetTextColor(hdc, fg);
+            CallRawDrawTextW(hdc, tBuf, -1, &tr,
+                             DT_SINGLELINE | DT_LEFT | DT_VCENTER |
+                                 DT_NOPREFIX);
+        }
 
         // Play / Pause circle button at right edge.
         RECT playRc = FocusWidgetState::PlayButtonRect(rect, dpi, s);
@@ -9722,7 +10244,7 @@ private:
             }
         }
         (void)h;
-        if (!fw.locked) {
+        if (!fw.locked && !manager.m_uiLocked) {
             PaintWidgetGrip(hdc, rect, fw.cornerRadius, fw.showBackground,
                             fw.bgColor, hovered, dragging, resizing,
                             resizing ||
@@ -10023,7 +10545,7 @@ private:
         if (doneFont) DeleteObject(doneFont);
         if (hintFont) DeleteObject(hintFont);
 
-        if (!td.locked) {
+        if (!td.locked && !manager.m_uiLocked) {
             PaintWidgetGrip(hdc, rect, td.cornerRadius, td.showBackground,
                             td.bgColor, hovered, dragging, resizing,
                             resizing ||
@@ -10351,19 +10873,78 @@ public:
             HDC cm = CreateCompatibleDC(canvasDc);
             HGDIOBJ oc = SelectObject(cm, cdib);
             SetBkMode(cm, TRANSPARENT);
-            SetTextColor(cm, light ? RGB(26, 30, 40) : RGB(240, 243, 248));
+            COLORREF digitCol = light ? RGB(26, 30, 40) : RGB(240, 243, 248);
+            SetTextColor(cm, digitCol);
             int fontPx = -static_cast<int>(ch * 0.86f);
-            HFONT df = CreateClockFont(
-                fontPx, FW_BOLD,
-                cfg.fontFamily.empty() ? L"Segoe UI Variable Display"
-                                       : cfg.fontFamily);
+            std::wstring flipFam = cfg.fontFamily.empty()
+                                       ? L"Segoe UI Variable Display"
+                                       : cfg.fontFamily;
+            RasterFontPlan flipPlan = ChooseRasterPlan(flipFam, fontPx);
+            HFONT df = flipPlan.active
+                           ? CreateRasterBaseFont(flipPlan.nativeH, FW_BOLD,
+                                                  flipFam)
+                           : CreateClockFont(fontPx, FW_BOLD, flipFam);
             HGDIOBJ odf = df ? SelectObject(cm, df) : nullptr;
             WCHAR chBuf[2] = {static_cast<WCHAR>(L'0' + std::clamp(digit, 0, 9)),
                               L'\0'};
             // Measure exact glyph ink vertical center using a scratch DIB so
             // font descender padding never pushes digits below the hinge seam!
             int inkCenterY = ch / 2;
-            {
+            if (flipPlan.active && df) {
+                HDC mm = CreateCompatibleDC(canvasDc);
+                HGDIOBJ omf = SelectObject(mm, df);
+                SIZE ext = {};
+                if (GetTextExtentPoint32W(mm, chBuf, 1, &ext) && ext.cx > 0 &&
+                    ext.cy > 0) {
+                    int mw = ext.cx + 16;
+                    int mh = ext.cy + 8;
+                    BITMAPINFO mbmi = {};
+                    mbmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+                    mbmi.bmiHeader.biWidth = mw;
+                    mbmi.bmiHeader.biHeight = -mh;
+                    mbmi.bmiHeader.biPlanes = 1;
+                    mbmi.bmiHeader.biBitCount = 32;
+                    mbmi.bmiHeader.biCompression = BI_RGB;
+                    void* mbits = nullptr;
+                    HBITMAP mdib = CreateDIBSection(
+                        nullptr, &mbmi, DIB_RGB_COLORS, &mbits, nullptr, 0);
+                    if (mdib && mbits) {
+                        memset(mbits, 0, static_cast<size_t>(mw) * mh * 4);
+                        HGDIOBJ om = SelectObject(mm, mdib);
+                        SetBkMode(mm, TRANSPARENT);
+                        SetTextColor(mm, RGB(255, 255, 255));
+                        RECT mr = {8, 4, mw, mh};
+                        CallRawDrawTextW(mm, chBuf, 1, &mr,
+                                         DT_SINGLELINE | DT_LEFT | DT_TOP |
+                                             DT_NOPREFIX | DT_NOCLIP);
+                        GdiFlush();
+                        const BYTE* mpx = static_cast<const BYTE*>(mbits);
+                        int minY = mh, maxY = -1;
+                        for (int y = 0; y < mh; y++) {
+                            const BYTE* row =
+                                mpx + static_cast<size_t>(y) * mw * 4;
+                            for (int x = 0; x < mw; x++) {
+                                if (row[x * 4 + 2] > 0) {
+                                    if (y < minY) minY = y;
+                                    if (y > maxY) maxY = y;
+                                    break;
+                                }
+                            }
+                        }
+                        if (maxY >= minY) {
+                            int baseY = (ch - ext.cy * flipPlan.scale) / 2;
+                            inkCenterY =
+                                baseY +
+                                ((minY - 4) + (maxY + 1 - 4)) * flipPlan.scale /
+                                    2;
+                        }
+                        SelectObject(mm, om);
+                    }
+                    if (mdib) DeleteObject(mdib);
+                }
+                SelectObject(mm, omf);
+                DeleteDC(mm);
+            } else {
                 BITMAPINFO mbmi = {};
                 mbmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
                 mbmi.bmiHeader.biWidth = cw;
@@ -10409,9 +10990,16 @@ public:
             }
             int shiftY = (ch / 2) - inkCenterY;
             RECT dr = {0, shiftY, cw, ch + shiftY};
-            CallRawDrawTextW(cm, chBuf, 1, &dr,
-                             DT_SINGLELINE | DT_CENTER | DT_VCENTER |
-                                 DT_NOPREFIX | DT_NOCLIP);
+            if (flipPlan.active &&
+                DrawRasterTextScaled(cm, df, flipPlan.scale, chBuf, 1, dr,
+                                     DT_SINGLELINE | DT_CENTER | DT_VCENTER |
+                                         DT_NOPREFIX | DT_NOCLIP,
+                                     digitCol)) {
+            } else {
+                CallRawDrawTextW(cm, chBuf, 1, &dr,
+                                 DT_SINGLELINE | DT_CENTER | DT_VCENTER |
+                                     DT_NOPREFIX | DT_NOCLIP);
+            }
             if (odf) SelectObject(cm, odf);
             if (df) DeleteObject(df);
             SelectObject(cm, oc);
@@ -11141,6 +11729,9 @@ public:
             L"DSC_ClearMacDockBlur_v1",
             L"DSC_ClearMacDockPreview_v1",
             L"DSC_ClearMacDockTray_v1",
+            L"DSC_VolumeOsd_v1",
+            L"DSC_DragProxy_v1",
+            L"DSC_SnapGuide_v1",
             L"Chrome_StatusTrayWindow",
             L"CEF-OSC-WIDGET",
             L"Electron_NotifyWindow",
@@ -11524,10 +12115,36 @@ public:
     }
 
     static inline std::atomic<bool> s_suppressNativeShow{false};
+    static inline constexpr size_t kMaxSuppressedBars = 8;
+    static inline std::atomic<HWND> s_suppressedBars[kMaxSuppressedBars] = {};
+
+    static void ResetSuppressedBars() {
+        s_suppressNativeShow.store(false, std::memory_order_release);
+        for (auto& slot : s_suppressedBars) {
+            slot.store(nullptr, std::memory_order_release);
+        }
+    }
 
     static bool ShouldSuppressNativeShow(HWND hwnd) {
-        return s_suppressNativeShow.load(std::memory_order_relaxed) &&
-               IsTrayWindowClass(hwnd);
+        if (!s_suppressNativeShow.load(std::memory_order_relaxed) || !hwnd ||
+            !IsTrayWindowClass(hwnd)) {
+            return false;
+        }
+        // Only suppress taskbars whose native rect has already been captured;
+        // otherwise on cold boot Explorer's own initial ShowWindow gets blocked
+        // forever and neither the native taskbar nor the OS26 Dock ever appears.
+        for (const auto& slot : s_suppressedBars) {
+            if (slot.load(std::memory_order_relaxed) == hwnd) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static bool IsValidTaskbarRect(const RECT& r) {
+        int w = r.right - r.left;
+        int h = r.bottom - r.top;
+        return (w >= 200 && h >= 24) || (h >= 200 && w >= 24);
     }
 
     static void ApplyDesktopStyle(HWND tb,
@@ -11636,13 +12253,13 @@ public:
         if (outHasApps) {
             *outHasApps = hasApps;
         }
-        // Set global hook guard before touching Shell_TrayWnd so Explorer cannot
-        // resurrect it while our OS26 taskbar/dock owns the screen.
-        bool suppressNow = clearDockMode && (!hasApps || fullWidthCustomInApps) &&
-                           !forceRevealNative;
-        s_suppressNativeShow.store(suppressNow, std::memory_order_release);
+        // Do NOT set s_suppressNativeShow before each bar has saved its rect;
+        // otherwise ShowWindow_Hook blocks Shell_TrayWnd's first show on cold boot.
+        bool suppressWanted = clearDockMode &&
+                              (!hasApps || fullWidthCustomInApps) &&
+                              !forceRevealNative;
 
-        // Prune any destroyed taskbar HWNDs (e.g. monitor disconnect).
+        // Prune any destroyed taskbar HWNDs (e.g. monitor disconnect or restart).
         for (auto it = m_bars.begin(); it != m_bars.end();) {
             if (!it->first || !IsWindow(it->first)) {
                 it = m_bars.erase(it);
@@ -11660,13 +12277,20 @@ public:
                                     nullptr)) != nullptr) {
             bars.push_back(sec);
         }
-        if (bars.empty()) return false;
+        if (bars.empty()) {
+            ResetSuppressedBars();
+            // Keep fast-polling until Explorer finishes creating Shell_TrayWnd.
+            return suppressWanted;
+        }
 
         POINT cur = {};
         bool gotCursor = GetCursorPos(&cur) != FALSE;
         ULONGLONG now = GetTickCount64();
         bool anyAnimating = false;
         bool primaryWantsClearDock = false;
+        bool waitingForBarSave = false;
+        HWND nextSuppressed[kMaxSuppressedBars] = {};
+        size_t nextSuppressedCount = 0;
 
         auto startAnim = [&](BarState& bs, bool show, DWORD durMs) {
             bs.targetVisible = show;
@@ -11684,8 +12308,7 @@ public:
                 bs.progress >= 0.999f && !bs.hiddenWindow &&
                 IsWindowVisible(tb)) {
                 RECT r = {};
-                if (GetWindowRect(tb, &r) && r.right > r.left &&
-                    r.bottom > r.top) {
+                if (GetWindowRect(tb, &r) && IsValidTaskbarRect(r)) {
                     bs.savedRc = r;
                     MONITORINFO mi = {};
                     mi.cbSize = sizeof(mi);
@@ -11701,7 +12324,13 @@ public:
                 }
             }
             if (!bs.hasSaved) {
+                if (suppressWanted) {
+                    waitingForBarSave = true;
+                }
                 continue;
+            }
+            if (suppressWanted && nextSuppressedCount < kMaxSuppressedBars) {
+                nextSuppressed[nextSuppressedCount++] = tb;
             }
 
             // Apply desktop style when pure desktop; restore native when apps open!
@@ -11821,6 +12450,13 @@ public:
                 }
             }
         }
+        for (size_t i = 0; i < kMaxSuppressedBars; i++) {
+            s_suppressedBars[i].store(
+                i < nextSuppressedCount ? nextSuppressed[i] : nullptr,
+                std::memory_order_release);
+        }
+        s_suppressNativeShow.store(nextSuppressedCount > 0,
+                                   std::memory_order_release);
         if (outWantClearDock) {
             *outWantClearDock = clearDockMode && primaryWantsClearDock;
         }
@@ -11842,11 +12478,11 @@ public:
                    desktopStyle, autoHideEnabled ? 1 : 0, hasApps ? 1 : 0,
                    wantDockNow ? 1 : 0, blocker, bCls, bTitle);
         }
-        return anyAnimating;
+        return anyAnimating || waitingForBarSave;
     }
 
     void RestoreAll() {
-        s_suppressNativeShow.store(false, std::memory_order_release);
+        ResetSuppressedBars();
         for (auto& kv : m_bars) {
             HWND tb = kv.first;
             BarState& bs = kv.second;
@@ -11962,10 +12598,12 @@ public:
     static inline constexpr PCWSTR kPreviewWndClass =
         L"DSC_ClearMacDockPreview_v1";
     static inline constexpr PCWSTR kTrayWndClass = L"DSC_ClearMacDockTray_v1";
+    static inline constexpr PCWSTR kVolumeOsdWndClass = L"DSC_VolumeOsd_v1";
     static inline constexpr UINT_PTR kAnimTimerId = 0x57484C11;
     static inline constexpr UINT_PTR kPreviewShowTimerId = 0x57484C12;
     static inline constexpr UINT_PTR kPreviewHideTimerId = 0x57484C13;
     static inline constexpr UINT_PTR kPreviewRefreshTimerId = 0x57484C14;
+    static inline constexpr UINT_PTR kVolumeOsdTimerId = 0x57484C19;
 
     struct PreviewCardLayout {
         RECT cardRect = {};
@@ -14321,6 +14959,298 @@ public:
 
     bool IsFullWidthActive() const { return m_fullWidthActive; }
 
+    HWND DockHwnd() const { return m_dockHwnd; }
+
+    bool HitTestTaskbarScreenPoint(POINT scrPt,
+                                   RECT* outAnchorScreen = nullptr) const {
+        if (!m_dockHwnd || !IsWindow(m_dockHwnd) || !m_visibleNow ||
+            !m_showTarget || m_menuOpen || !IsWindowVisible(m_dockHwnd)) {
+            return false;
+        }
+        RECT wr = {};
+        if (!GetWindowRect(m_dockHwnd, &wr)) return false;
+        POINT cli = {scrPt.x - wr.left, scrPt.y - wr.top};
+        RECT dockRc = m_lastLayout.dockPill;
+        bool hit = PtInRect(&dockRc, cli) != FALSE;
+        RECT clockRc = m_lastLayout.clockPill;
+        bool hasClockPill = !m_fullWidthActive && m_manager &&
+                            m_manager->m_dock.showClock &&
+                            clockRc.right > clockRc.left;
+        if (!hit && hasClockPill) {
+            hit = PtInRect(&clockRc, cli) != FALSE;
+        }
+        if (!hit) return false;
+        if (outAnchorScreen) {
+            RECT anchor = dockRc;
+            if (hasClockPill) {
+                UnionRect(&anchor, &dockRc, &clockRc);
+            }
+            OffsetRect(&anchor, wr.left, wr.top);
+            *outAnchorScreen = anchor;
+        }
+        return true;
+    }
+
+    bool GetPreviewWindowRect(RECT* outRc) const {
+        if (outRc && m_previewVisible && m_previewHwnd &&
+            IsWindow(m_previewHwnd) && IsWindowVisible(m_previewHwnd)) {
+            return GetWindowRect(m_previewHwnd, outRc) != FALSE;
+        }
+        return false;
+    }
+
+    // Pure OS26 Liquid Glass volume OSD surface renderer (also unit-testable).
+    static void RenderVolumeOsdSurface(uint32_t* dstBits,
+                                       int w,
+                                       int h,
+                                       const RECT& pill,
+                                       int theme,
+                                       const std::wstring& fontFamily,
+                                       int dpi,
+                                       int volumePct,
+                                       bool muted,
+                                       float masterAlpha) {
+        if (!dstBits || w <= 0 || h <= 0) return;
+        memset(dstBits, 0, static_cast<size_t>(w) * h * 4);
+        float dpiScale = dpi / 96.0f;
+        int pct = std::clamp(volumePct, 0, 100);
+        int cornerR = (pill.bottom - pill.top) / 2;
+        DrawGlassPill(dstBits, w, h, pill, cornerR, theme, dpiScale,
+                      masterAlpha, nullptr);
+
+        // Speaker icon on the left (with red slash when muted).
+        float iconCx = static_cast<float>(pill.left + ScaleDpi(26, dpi));
+        float iconCy = (pill.top + pill.bottom) * 0.5f;
+        float iconSz = static_cast<float>(ScaleDpi(19, dpi));
+        DrawVectorVolumeIcon(dstBits, w, h, iconCx, iconCy, iconSz, theme,
+                             dpiScale,
+                             masterAlpha * (muted ? 0.55f : 1.0f));
+        if (muted) {
+            float half = iconSz * 0.42f;
+            float stroke = std::max(1.6f, 1.8f * dpiScale);
+            int x0 = std::max(0, static_cast<int>(iconCx - half - stroke - 2));
+            int y0 = std::max(0, static_cast<int>(iconCy - half - stroke - 2));
+            int x1 = std::min(w, static_cast<int>(iconCx + half + stroke + 2));
+            int y1 = std::min(h, static_cast<int>(iconCy + half + stroke + 2));
+            for (int y = y0; y < y1; y++) {
+                uint32_t* row = dstBits + static_cast<size_t>(y) * w;
+                for (int x = x0; x < x1; x++) {
+                    float d = SdSegment(x + 0.5f, y + 0.5f, iconCx - half,
+                                        iconCy - half, iconCx + half,
+                                        iconCy + half) -
+                              stroke * 0.5f;
+                    float cov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                    if (cov > 0.001f) {
+                        BlendPremul(row[x], 235.0f, 80.0f, 74.0f,
+                                    0.96f * cov * masterAlpha);
+                    }
+                }
+            }
+        }
+
+        // Smooth rounded progress bar track and fill.
+        int barLeft = pill.left + ScaleDpi(46, dpi);
+        int barRight = pill.right - ScaleDpi(58, dpi);
+        int barH = std::max(4, ScaleDpi(6, dpi));
+        int barTop = (pill.top + pill.bottom - barH) / 2;
+        int barBottom = barTop + barH;
+        float barCy = (barTop + barBottom) * 0.5f;
+        float barHh = barH * 0.5f;
+        if (barRight > barLeft) {
+            float tcx = (barLeft + barRight) * 0.5f;
+            float thw = (barRight - barLeft) * 0.5f;
+            int tx0 = std::max(0, barLeft - 1);
+            int ty0 = std::max(0, barTop - 1);
+            int tx1 = std::min(w, barRight + 1);
+            int ty1 = std::min(h, barBottom + 1);
+            for (int y = ty0; y < ty1; y++) {
+                uint32_t* row = dstBits + static_cast<size_t>(y) * w;
+                for (int x = tx0; x < tx1; x++) {
+                    float d = SdRoundedBoxDock(x + 0.5f - tcx,
+                                               y + 0.5f - barCy, thw, barHh,
+                                               barHh);
+                    float cov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                    if (cov <= 0.001f) continue;
+                    if (theme == 0) {
+                        BlendPremul(row[x], 24.0f, 34.0f, 58.0f,
+                                    0.16f * cov * masterAlpha);
+                    } else {
+                        BlendPremul(row[x], 255.0f, 255.0f, 255.0f,
+                                    0.20f * cov * masterAlpha);
+                    }
+                }
+            }
+            if (pct > 0) {
+                float fullW = static_cast<float>(barRight - barLeft);
+                float fillW = std::max(static_cast<float>(barH),
+                                       fullW * (pct / 100.0f));
+                fillW = std::min(fillW, fullW);
+                float fcx = barLeft + fillW * 0.5f;
+                float fhw = fillW * 0.5f;
+                int fx1 = std::min(w, barLeft + static_cast<int>(ceilf(fillW)) + 1);
+                float fR = muted ? (theme == 0 ? 120.0f : 165.0f)
+                                 : (theme == 0 ? 37.0f : 244.0f);
+                float fG = muted ? (theme == 0 ? 128.0f : 172.0f)
+                                 : (theme == 0 ? 99.0f : 248.0f);
+                float fB = muted ? (theme == 0 ? 142.0f : 186.0f)
+                                 : (theme == 0 ? 235.0f : 255.0f);
+                for (int y = ty0; y < ty1; y++) {
+                    uint32_t* row = dstBits + static_cast<size_t>(y) * w;
+                    for (int x = tx0; x < fx1; x++) {
+                        float d = SdRoundedBoxDock(x + 0.5f - fcx,
+                                                   y + 0.5f - barCy, fhw, barHh,
+                                                   barHh);
+                        float cov = std::clamp(0.5f - d, 0.0f, 1.0f);
+                        if (cov <= 0.001f) continue;
+                        BlendPremul(row[x], fR, fG, fB,
+                                    (muted ? 0.65f : 0.96f) * cov *
+                                        masterAlpha);
+                    }
+                }
+            }
+        }
+
+        // Percentage readout on the right.
+        wchar_t label[16] = {};
+        swprintf_s(label, L"%d%%", pct);
+        RECT textRc = {barRight + ScaleDpi(6, dpi), pill.top,
+                       pill.right - ScaleDpi(12, dpi), pill.bottom};
+        HFONT fnt = CreateCustomFont(-MulDiv(9, dpi, 72), FW_BOLD, fontFamily,
+                                     false, false);
+        if (fnt) {
+            COLORREF ink =
+                (theme == 0) ? RGB(26, 32, 46) : RGB(248, 250, 255);
+            DrawTextAlphaMasked(dstBits, w, h, textRc, label, fnt, ink,
+                                DT_RIGHT | DT_VCENTER | DT_SINGLELINE,
+                                theme != 0, masterAlpha);
+            DeleteObject(fnt);
+        }
+    }
+
+    void ShowVolumeOsd(int volumePct,
+                       bool muted,
+                       const RECT& anchorScreen,
+                       const RECT& monRc,
+                       const RECT* previewRc,
+                       int theme,
+                       const std::wstring& fontFamily) {
+        if (!EnsureVolumeOsdWindow()) return;
+        HMONITOR mon = MonitorFromRect(
+            (monRc.right > monRc.left) ? &monRc : &anchorScreen,
+            MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi = {};
+        mi.cbSize = sizeof(mi);
+        RECT safeMon = monRc;
+        if (safeMon.right <= safeMon.left && GetMonitorInfoW(mon, &mi)) {
+            safeMon = mi.rcMonitor;
+        }
+        int dpi = 96;
+        if (m_dockHwnd && IsWindow(m_dockHwnd)) {
+            dpi = GetWindowDpiSafe(m_dockHwnd);
+        } else if (m_listView && IsWindow(m_listView)) {
+            dpi = GetWindowDpiSafe(m_listView);
+        } else {
+            dpi = GetWindowDpiSafe(m_volumeOsdHwnd);
+        }
+
+        int padX = ScaleDpi(26, dpi);
+        int padY = ScaleDpi(26, dpi);
+        int pillW = ScaleDpi(224, dpi);
+        int pillH = ScaleDpi(44, dpi);
+        int cw = pillW + padX * 2;
+        int ch = pillH + padY * 2;
+        RECT pill = {padX, padY, padX + pillW, padY + pillH};
+
+        int anchorCx = (anchorScreen.right > anchorScreen.left)
+                           ? (anchorScreen.left + anchorScreen.right) / 2
+                           : (safeMon.left + safeMon.right) / 2;
+        int pillLeft = anchorCx - pillW / 2;
+        if (safeMon.right > safeMon.left) {
+            pillLeft = std::clamp(pillLeft,
+                                  static_cast<int>(safeMon.left) +
+                                      ScaleDpi(10, dpi),
+                                  std::max(static_cast<int>(safeMon.left) +
+                                               ScaleDpi(10, dpi),
+                                           static_cast<int>(safeMon.right) -
+                                               pillW - ScaleDpi(10, dpi)));
+        }
+
+        int gap = ScaleDpi(14, dpi);
+        int pillTop = 0;
+        bool hasAnchor = (anchorScreen.right > anchorScreen.left &&
+                          anchorScreen.bottom > anchorScreen.top);
+        int aW = anchorScreen.right - anchorScreen.left;
+        int aH = anchorScreen.bottom - anchorScreen.top;
+        if (hasAnchor && aW >= aH &&
+            (anchorScreen.top + anchorScreen.bottom) <
+                (safeMon.top + safeMon.bottom)) {
+            // Top-edge taskbar: float cleanly below it.
+            pillTop = anchorScreen.bottom + gap;
+        } else if (hasAnchor && aW >= aH) {
+            // Bottom-edge taskbar or OS26 dock/full-width bar: float above it.
+            pillTop = anchorScreen.top - gap - pillH;
+        } else {
+            // Side taskbar or fallback: bottom-center of monitor.
+            pillTop = safeMon.bottom - ScaleDpi(28, dpi) - pillH;
+        }
+        if (previewRc && previewRc->right > previewRc->left &&
+            previewRc->bottom > previewRc->top) {
+            RECT osdRc = {pillLeft, pillTop, pillLeft + pillW, pillTop + pillH};
+            RECT inter = {};
+            if (IntersectRect(&inter, &osdRc, previewRc)) {
+                pillTop = previewRc->top - ScaleDpi(10, dpi) - pillH;
+            }
+        }
+        if (safeMon.bottom > safeMon.top) {
+            pillTop = std::clamp(pillTop,
+                                 static_cast<int>(safeMon.top) +
+                                     ScaleDpi(10, dpi),
+                                 std::max(static_cast<int>(safeMon.top) +
+                                              ScaleDpi(10, dpi),
+                                          static_cast<int>(safeMon.bottom) -
+                                              pillH - ScaleDpi(10, dpi)));
+        }
+
+        m_volumeOsdW = cw;
+        m_volumeOsdH = ch;
+        m_volumeOsdLeft = pillLeft - padX;
+        m_volumeOsdTop = pillTop - padY;
+        m_volumeOsdPixels.assign(static_cast<size_t>(cw) * ch, 0);
+        RenderVolumeOsdSurface(m_volumeOsdPixels.data(), cw, ch, pill, theme,
+                               fontFamily, dpi, volumePct, muted, 1.0f);
+        UploadVolumeOsdBitmap(1.0f);
+        SetWindowPos(m_volumeOsdHwnd, HWND_TOPMOST, m_volumeOsdLeft,
+                     m_volumeOsdTop, cw, ch,
+                     SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        m_volumeOsdVisible = true;
+        m_volumeOsdFading = false;
+        SetTimer(m_volumeOsdHwnd, kVolumeOsdTimerId, 1150, nullptr);
+    }
+
+    void HideVolumeOsd() {
+        if (m_volumeOsdHwnd && IsWindow(m_volumeOsdHwnd)) {
+            KillTimer(m_volumeOsdHwnd, kVolumeOsdTimerId);
+            ShowWindow(m_volumeOsdHwnd, SW_HIDE);
+        }
+        m_volumeOsdVisible = false;
+        m_volumeOsdFading = false;
+    }
+
+    void DestroyVolumeOsd() {
+        HideVolumeOsd();
+        if (m_volumeOsdHwnd && IsWindow(m_volumeOsdHwnd)) {
+            DestroyWindow(m_volumeOsdHwnd);
+        }
+        m_volumeOsdHwnd = nullptr;
+        m_volumeOsdPixels.clear();
+        m_volumeOsdW = 0;
+        m_volumeOsdH = 0;
+        if (m_volumeOsdClassRegistered) {
+            UnregisterClassW(kVolumeOsdWndClass, GetModInstance());
+            m_volumeOsdClassRegistered = false;
+        }
+    }
+
     void UnregisterAppBar() {
         if (m_appBarRegistered && m_dockHwnd && IsWindow(m_dockHwnd)) {
             APPBARDATA abd = {};
@@ -14405,7 +15335,9 @@ public:
             m_dirtyRender = true;
             if (!fullWidthMode) {
                 UnregisterAppBar();
+                // Reset settle timer so we never snapshot a window mid-minimize.
                 m_backdropDirty = true;
+                m_showArmedAtMs = GetTickCount64();
             }
         }
 
@@ -14446,7 +15378,7 @@ public:
             bool statusChanged = PollLiveStatus();
             if (statusChanged || m_dirtyRender ||
                 (!m_fullWidthActive && m_backdropDirty &&
-                 now - m_showArmedAtMs >= 90)) {
+                 now - m_showArmedAtMs >= kBackdropSettleMs)) {
                 RenderAndPosition(listView, manager, false);
             }
         }
@@ -14459,12 +15391,26 @@ public:
         m_dirtyRender = true;
     }
 
+    void RequestStartupRefresh(bool allowBackdropRefresh) {
+        m_lastPinnedScanMs = 0;
+        m_lastRunningScanMs = 0;
+        m_dirtyRender = true;
+        if (allowBackdropRefresh && !m_fullWidthActive && !m_menuOpen &&
+            !m_previewVisible && !m_trayVisible) {
+            m_backdropDirty = true;
+            m_lastBackdropAttemptMs = 0;
+            m_showArmedAtMs = 0;
+        }
+    }
+
     void InvalidateBackdrop() {
+        m_backdropValid = false;
         m_backdropDirty = true;
         m_dirtyRender = true;
     }
 
     void DestroyAndUnregister() {
+        DestroyVolumeOsd();
         UnregisterAppBar();
         HideTrayPopup();
         if (m_trayHwnd && IsWindow(m_trayHwnd)) {
@@ -15023,6 +15969,88 @@ private:
         m_hoveredStatus = StatusZone::None;
         m_hoverAmount = 0.0f;
         m_backdropDirty = true;
+        m_showArmedAtMs = GetTickCount64();
+    }
+
+    bool IsRectOccludedByAppWindow(const RECT& targetRc) const {
+        struct OccludeCtx {
+            RECT rc;
+            HWND dockHwnd;
+            HWND previewHwnd;
+            HWND trayHwnd;
+            bool occluded = false;
+        } ctx = {targetRc, m_dockHwnd, m_previewHwnd, m_trayHwnd, false};
+
+        EnumWindows(
+            [](HWND hwnd, LPARAM lp) -> BOOL {
+                auto* c = reinterpret_cast<OccludeCtx*>(lp);
+                if (hwnd == c->dockHwnd || hwnd == c->previewHwnd ||
+                    hwnd == c->trayHwnd) {
+                    return TRUE;
+                }
+                if (!IsWindowVisible(hwnd) || IsIconic(hwnd) ||
+                    DesktopTaskbarAutoHider::IsWindowCloaked(hwnd)) {
+                    return TRUE;
+                }
+                LONG_PTR ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+                if ((ex & (WS_EX_LAYERED | WS_EX_TRANSPARENT)) ==
+                    (WS_EX_LAYERED | WS_EX_TRANSPARENT)) {
+                    return TRUE;
+                }
+                RECT wr = {};
+                if (!GetWindowRect(hwnd, &wr)) {
+                    return TRUE;
+                }
+                RECT inter = {};
+                if (!IntersectRect(&inter, &wr, &c->rc)) {
+                    return TRUE;
+                }
+                WCHAR cls[128] = {};
+                GetClassNameW(hwnd, cls, ARRAYSIZE(cls));
+                if (_wcsicmp(cls, L"Progman") == 0 ||
+                    _wcsicmp(cls, L"WorkerW") == 0 ||
+                    _wcsicmp(cls, L"MSCTFIME UI") == 0 ||
+                    _wcsicmp(cls, L"IME") == 0 ||
+                    _wcsicmp(cls, L"DummyDWMListenerWindow") == 0 ||
+                    _wcsicmp(cls, L"EdgeUiInputTopWndClass") == 0 ||
+                    _wcsicmp(cls, L"EdgeUiInputWndClass") == 0 ||
+                    _wcsicmp(cls, L"DSC_ClearMacDock_v1") == 0 ||
+                    _wcsicmp(cls, L"DSC_ClearMacDockBlur_v1") == 0 ||
+                    _wcsicmp(cls, L"DSC_ClearMacDockPreview_v1") == 0 ||
+                    _wcsicmp(cls, L"DSC_ClearMacDockTray_v1") == 0 ||
+                    _wcsicmp(cls, L"DSC_VolumeOsd_v1") == 0 ||
+                    _wcsicmp(cls, L"DSC_DragProxy_v1") == 0 ||
+                    _wcsicmp(cls, L"DSC_SnapGuide_v1") == 0 ||
+                    _wcsicmp(cls, L"Windows.UI.Input.InputSite.WindowClass") ==
+                        0) {
+                    return TRUE;
+                }
+                DWORD pid = 0;
+                GetWindowThreadProcessId(hwnd, &pid);
+                if (pid != 0) {
+                    HANDLE hProc = OpenProcess(
+                        PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+                    if (hProc) {
+                        WCHAR path[MAX_PATH] = {};
+                        DWORD sz = ARRAYSIZE(path);
+                        bool skipHost = false;
+                        if (QueryFullProcessImageNameW(hProc, 0, path, &sz)) {
+                            const wchar_t* exe = PathFindFileNameW(path);
+                            if (exe &&
+                                (_wcsicmp(exe, L"TextInputHost.exe") == 0 ||
+                                 _wcsicmp(exe, L"LockApp.exe") == 0)) {
+                                skipHost = true;
+                            }
+                        }
+                        CloseHandle(hProc);
+                        if (skipHost) return TRUE;
+                    }
+                }
+                c->occluded = true;
+                return FALSE;
+            },
+            reinterpret_cast<LPARAM>(&ctx));
+        return ctx.occluded;
     }
 
     // Capture the clean desktop pixels right behind the resting dock pill and
@@ -15034,11 +16062,37 @@ private:
             return;
         }
         if (cw <= 0 || ch <= 0) return;
+        ULONGLONG nowAttempt = GetTickCount64();
+        if (!geomChanged && m_lastBackdropAttemptMs != 0 &&
+            nowAttempt - m_lastBackdropAttemptMs < 1500) {
+            return;
+        }
+        m_lastBackdropAttemptMs = nowAttempt;
+
+        // Never snapshot while any app window, shell flyout, dock popup, or
+        // menu overlaps the dock area; keep m_backdropDirty so we retry once
+        // the minimize animation finishes and the desktop is truly clear.
+        RECT capRc = {left, top, left + cw, top + ch};
+        if (m_menuOpen || m_previewVisible || m_trayVisible ||
+            DesktopTaskbarAutoHider::HasAnyVisibleAppWindow(nullptr, false) ||
+            IsRectOccludedByAppWindow(capRc)) {
+            if (geomChanged) {
+                m_backdropValid = false;
+            }
+            m_backdropDirty = true;
+            return;
+        }
 
         bool wasVisible = m_dockHwnd && IsWindowVisible(m_dockHwnd);
         if (wasVisible) {
             ShowWindow(m_dockHwnd, SW_HIDE);
             GdiFlush();
+            // Wait for DWM to finish composing the frame without the dock.
+            auto& dwm = GetDwmApi();
+            if (dwm.flush) {
+                dwm.flush();
+                dwm.flush();
+            }
         }
         HDC screenDc = GetDC(nullptr);
         HDC capDc = CreateCompatibleDC(screenDc);
@@ -15080,12 +16134,20 @@ private:
         if (wasVisible && m_visibleNow) {
             ShowWindow(m_dockHwnd, SW_SHOWNA);
         }
-        m_backdropValid = ok;
-        m_backdropDirty = false;
-        m_backdropLeft = left;
-        m_backdropTop = top;
-        m_backdropW = cw;
-        m_backdropH = ch;
+        if (ok) {
+            m_backdropValid = true;
+            m_backdropDirty = false;
+            m_backdropLeft = left;
+            m_backdropTop = top;
+            m_backdropW = cw;
+            m_backdropH = ch;
+        } else {
+            // Keep dirty so a subsequent tick retries once DWM/wallpaper settles.
+            m_backdropDirty = true;
+            if (geomChanged) {
+                m_backdropValid = false;
+            }
+        }
     }
 
     void RenderAndPosition(HWND listView,
@@ -15153,11 +16215,14 @@ private:
                 monRc.bottom - manager.m_dock.LiftPx(dpi) - pillH;
             restWinTop = targetPillTop - m_lastLayout.shadowPadTop;
 
-            // Capture real desktop backdrop ONLY when resting on desktop.
-            if (m_showTarget && !m_backdropValid) {
-                CaptureBackdropIfNeeded(targetLeft, restWinTop, cw, ch, dpi);
-            } else if (m_showTarget && m_backdropDirty &&
-                       GetTickCount64() - m_showArmedAtMs >= 90) {
+            // Capture real desktop backdrop ONLY after resting cleanly on the
+            // desktop so minimizing windows never imprint into the glass pill.
+            bool geomChanged = (targetLeft != m_backdropLeft ||
+                                restWinTop != m_backdropTop ||
+                                cw != m_backdropW || ch != m_backdropH);
+            if (m_showTarget &&
+                (m_backdropDirty || !m_backdropValid || geomChanged) &&
+                GetTickCount64() - m_showArmedAtMs >= kBackdropSettleMs) {
                 CaptureBackdropIfNeeded(targetLeft, restWinTop, cw, ch, dpi);
             }
 
@@ -15187,11 +16252,13 @@ private:
             m_lastMinute = st.wDay * 1440 + st.wHour * 60 + st.wMinute;
             // Use the cached blurred wallpaper INSIDE the glass capsule while
             // keeping the outer shadow/headroom area completely transparent!
+            bool backdropMatches =
+                !m_fullWidthActive && m_backdropValid &&
+                m_backdropLeft == targetLeft && m_backdropTop == restWinTop &&
+                m_backdropW == cw && m_backdropH == ch &&
+                m_backdropBlurred.size() == static_cast<size_t>(cw) * ch;
             const uint32_t* bgPtr =
-                (!m_fullWidthActive && m_backdropValid &&
-                 m_backdropBlurred.size() == static_cast<size_t>(cw) * ch)
-                    ? m_backdropBlurred.data()
-                    : nullptr;
+                backdropMatches ? m_backdropBlurred.data() : nullptr;
             bool suppressTip =
                 (m_hoveredIdx >= 0 &&
                  m_hoveredIdx < static_cast<int>(m_items.size()) &&
@@ -15949,11 +17016,13 @@ private:
                                           const DWM_THUMBNAIL_PROPERTIES*);
         using QuerySizeFn = HRESULT(WINAPI*)(HTHUMBNAIL, PSIZE);
         using SetAttrFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+        using FlushFn = HRESULT(WINAPI*)();
         RegisterFn reg = nullptr;
         UnregisterFn unreg = nullptr;
         UpdateFn update = nullptr;
         QuerySizeFn querySize = nullptr;
         SetAttrFn setAttr = nullptr;
+        FlushFn flush = nullptr;
         bool loaded = false;
     };
 
@@ -15973,6 +17042,8 @@ private:
                     GetProcAddress(dwm, "DwmQueryThumbnailSourceSize"));
                 s.setAttr = reinterpret_cast<DwmApiProcs::SetAttrFn>(
                     GetProcAddress(dwm, "DwmSetWindowAttribute"));
+                s.flush = reinterpret_cast<DwmApiProcs::FlushFn>(
+                    GetProcAddress(dwm, "DwmFlush"));
             }
         }
         return s;
@@ -17056,6 +18127,24 @@ private:
                 self->ShowContextMenu(scr, hit);
                 return 0;
             }
+            case WM_MOUSEWHEEL: {
+                if (g_settings.taskbar_scroll_volume && self->m_listView &&
+                    IsWindow(self->m_listView) && g_volumeScrollMessage) {
+                    POINT scr = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+                    if (self->HitTestTaskbarScreenPoint(scr)) {
+                        int delta = GET_WHEEL_DELTA_WPARAM(wParam);
+                        if (delta != 0) {
+                            PostMessageW(
+                                self->m_listView, g_volumeScrollMessage,
+                                static_cast<WPARAM>(
+                                    static_cast<unsigned short>(delta)),
+                                MAKELPARAM(scr.x, scr.y));
+                            return 0;
+                        }
+                    }
+                }
+                break;
+            }
             case WM_TIMER:
                 if (wParam == kAnimTimerId) {
                     self->OnAnimTick();
@@ -17108,10 +18197,147 @@ private:
         return DefWindowProcW(hwnd, msg, wParam, lParam);
     }
 
+    bool EnsureVolumeOsdWindow() {
+        if (m_volumeOsdHwnd && IsWindow(m_volumeOsdHwnd)) return true;
+        HINSTANCE hi = GetModInstance();
+        if (!m_volumeOsdClassRegistered) {
+            WNDCLASSEXW vc = {};
+            vc.cbSize = sizeof(vc);
+            vc.lpfnWndProc = VolumeOsdWndProc;
+            vc.hInstance = hi;
+            vc.lpszClassName = kVolumeOsdWndClass;
+            if (!RegisterClassExW(&vc) &&
+                GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+                return false;
+            }
+            m_volumeOsdClassRegistered = true;
+        }
+        m_volumeOsdHwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
+                WS_EX_TOPMOST | WS_EX_TRANSPARENT,
+            kVolumeOsdWndClass, L"", WS_POPUP, 0, 0, 268, 96, nullptr,
+            nullptr, hi, this);
+        return m_volumeOsdHwnd != nullptr;
+    }
+
+    void UploadVolumeOsdBitmap(float alpha) {
+        if (!m_volumeOsdHwnd || !IsWindow(m_volumeOsdHwnd) ||
+            m_volumeOsdW <= 0 || m_volumeOsdH <= 0 ||
+            m_volumeOsdPixels.size() !=
+                static_cast<size_t>(m_volumeOsdW) * m_volumeOsdH) {
+            return;
+        }
+        HDC screenDc = GetDC(nullptr);
+        HDC memDc = CreateCompatibleDC(screenDc);
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = m_volumeOsdW;
+        bmi.bmiHeader.biHeight = -m_volumeOsdH;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        HBITMAP dib = CreateDIBSection(memDc, &bmi, DIB_RGB_COLORS, &bits,
+                                       nullptr, 0);
+        if (dib && bits) {
+            uint32_t* dst = static_cast<uint32_t*>(bits);
+            float a = std::clamp(alpha, 0.0f, 1.0f);
+            if (a >= 0.999f) {
+                memcpy(dst, m_volumeOsdPixels.data(),
+                       m_volumeOsdPixels.size() * 4);
+            } else {
+                uint32_t mul = static_cast<uint32_t>(llround(a * 255.0f));
+                for (size_t i = 0; i < m_volumeOsdPixels.size(); i++) {
+                    uint32_t p = m_volumeOsdPixels[i];
+                    if (p == 0) {
+                        dst[i] = 0;
+                    } else {
+                        uint32_t pa = ((p >> 24) & 0xFFu) * mul / 255u;
+                        uint32_t pr = ((p >> 16) & 0xFFu) * mul / 255u;
+                        uint32_t pg = ((p >> 8) & 0xFFu) * mul / 255u;
+                        uint32_t pb = (p & 0xFFu) * mul / 255u;
+                        dst[i] = (pa << 24) | (pr << 16) | (pg << 8) | pb;
+                    }
+                }
+            }
+            HGDIOBJ oldBmp = SelectObject(memDc, dib);
+            POINT dstPt = {m_volumeOsdLeft, m_volumeOsdTop};
+            SIZE sz = {m_volumeOsdW, m_volumeOsdH};
+            POINT srcPt = {0, 0};
+            BLENDFUNCTION bf = {};
+            bf.BlendOp = AC_SRC_OVER;
+            bf.SourceConstantAlpha = 255;
+            bf.AlphaFormat = AC_SRC_ALPHA;
+            UpdateLayeredWindow(m_volumeOsdHwnd, screenDc, &dstPt, &sz, memDc,
+                                &srcPt, 0, &bf, ULW_ALPHA);
+            SelectObject(memDc, oldBmp);
+        }
+        if (dib) DeleteObject(dib);
+        DeleteDC(memDc);
+        ReleaseDC(nullptr, screenDc);
+    }
+
+    static LRESULT CALLBACK VolumeOsdWndProc(HWND hwnd,
+                                             UINT msg,
+                                             WPARAM wParam,
+                                             LPARAM lParam) {
+        DesktopClearMacDock* self = nullptr;
+        if (msg == WM_NCCREATE) {
+            auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+            self = static_cast<DesktopClearMacDock*>(cs->lpCreateParams);
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA,
+                              reinterpret_cast<LONG_PTR>(self));
+            return DefWindowProcW(hwnd, msg, wParam, lParam);
+        }
+        self = reinterpret_cast<DesktopClearMacDock*>(
+            GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+        if (!self) return DefWindowProcW(hwnd, msg, wParam, lParam);
+
+        switch (msg) {
+            case WM_TIMER:
+                if (wParam == kVolumeOsdTimerId) {
+                    if (!self->m_volumeOsdFading) {
+                        self->m_volumeOsdFading = true;
+                        self->m_volumeOsdFadeStartMs = GetTickCount64();
+                        SetTimer(hwnd, kVolumeOsdTimerId, 16, nullptr);
+                    } else {
+                        constexpr DWORD kFadeMs = 220;
+                        float raw = static_cast<float>(
+                                        GetTickCount64() -
+                                        self->m_volumeOsdFadeStartMs) /
+                                    static_cast<float>(kFadeMs);
+                        if (raw >= 1.0f) {
+                            self->HideVolumeOsd();
+                        } else {
+                            float alpha = 1.0f - EaseOutCubic(raw);
+                            self->UploadVolumeOsdBitmap(alpha);
+                        }
+                    }
+                    return 0;
+                }
+                break;
+            case WM_MOUSEACTIVATE:
+                return MA_NOACTIVATE;
+            case WM_ERASEBKGND:
+                return 1;
+        }
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
     HWND m_dockHwnd = nullptr;
     HWND m_previewHwnd = nullptr;
     HWND m_trayHwnd = nullptr;
+    HWND m_volumeOsdHwnd = nullptr;
     HWND m_listView = nullptr;
+    bool m_volumeOsdClassRegistered = false;
+    bool m_volumeOsdVisible = false;
+    bool m_volumeOsdFading = false;
+    ULONGLONG m_volumeOsdFadeStartMs = 0;
+    int m_volumeOsdLeft = 0;
+    int m_volumeOsdTop = 0;
+    int m_volumeOsdW = 0;
+    int m_volumeOsdH = 0;
+    std::vector<uint32_t> m_volumeOsdPixels;
     bool m_trayVisible = false;
     bool m_trayTrackingLeave = false;
     int m_trayHoverIdx = -1;
@@ -17147,6 +18373,7 @@ private:
     FlyoutKind m_lastFlyoutKind = FlyoutKind::None;
     bool m_trackingLeave = false;
     bool m_dirtyRender = true;
+    static inline constexpr ULONGLONG kBackdropSettleMs = 450;
     bool m_backdropDirty = true;
     bool m_backdropValid = false;
     int m_backdropLeft = 0;
@@ -17154,6 +18381,7 @@ private:
     int m_backdropW = 0;
     int m_backdropH = 0;
     ULONGLONG m_showArmedAtMs = 0;
+    ULONGLONG m_lastBackdropAttemptMs = 0;
     std::vector<uint32_t> m_backdropRaw;
     std::vector<uint32_t> m_backdropBlurred;
     bool m_bounceActive = false;
@@ -17470,6 +18698,7 @@ private:
         kCmdToggleTodo = 1034,
         kCmdOpenPomodoro = 1035,
         kCmdToggleTaskbarAutoHide = 1036,
+        kCmdToggleLockAllUi = 1037,
         kCmdClockStyleBase = 1040,
         kCmdClockSizeBase = 1045,
         kCmdClock24h = 1050,
@@ -17548,6 +18777,10 @@ static void OpenPomodoroFullscreen(HWND listView);
 // GroupDragHandler (move/resize groups + desktop/external OLE drop tracking)
 // ---------------------------------------------------------------------------
 
+// Items temporarily hidden on the desktop ListView while floating inside the
+// GPU-composited DWM drag proxy window (desktop thread only).
+static std::vector<int> g_proxyHiddenItems;
+
 class GroupDragHandler {
 public:
     bool IsActive() const { return m_mode != Mode::None; }
@@ -17575,6 +18808,10 @@ public:
     }
 
     void Reset(HWND listView, DesktopGroupManager& manager) {
+        ClearPendingDragFrame(listView);
+        DestroyDragOverlays();
+        g_proxyHiddenItems.clear();
+        manager.m_proxyActive = false;
         if (m_mode != Mode::None && GetCapture() == listView) {
             m_mode = Mode::None;
             ReleaseCapture();
@@ -18303,7 +19540,8 @@ public:
             }
         }
 
-        if (manager.m_clock.enabled && !manager.m_clock.locked) {
+        if (manager.m_clock.enabled && !manager.m_clock.locked &&
+            !manager.m_uiLocked) {
             RECT cr = manager.GetClockRect(listView, dpi);
             ClockHitPart cp = HitTestClock(cr, pt, dpi, false);
             if (cp != ClockHitPart::None) {
@@ -18350,6 +19588,9 @@ public:
 
         GroupHitPart part = GroupHitPart::None;
         if (manager.HitTestTopGroup(pt, dpi, listView, &part)) {
+            if (manager.m_uiLocked) {
+                return false;
+            }
             switch (part) {
                 case GroupHitPart::LockButton:
                     SetCursor(LoadCursorW(nullptr, IDC_HAND));
@@ -18386,13 +19627,15 @@ public:
         if (g_settings.show_plus_button) {
             RECT plusRect = manager.GetPlusButtonRect(listView, dpi);
             if (PtInRect(&plusRect, clientPt)) {
-                DesktopGroup* created = manager.CreateGroup(listView, dpi);
-                if (created) {
-                    manager.SelectSingleGroup(created->id);
-                    QueueSpawnPop(listView, manager, created->id);
-                    m_createRenamePending = true;
-                    m_createRenameGroupId = created->id;
-                    InvalidateDesktopRect(listView, &created->effectiveRect);
+                if (!manager.m_uiLocked) {
+                    DesktopGroup* created = manager.CreateGroup(listView, dpi);
+                    if (created) {
+                        manager.SelectSingleGroup(created->id);
+                        QueueSpawnPop(listView, manager, created->id);
+                        m_createRenamePending = true;
+                        m_createRenameGroupId = created->id;
+                        InvalidateDesktopRect(listView, &created->effectiveRect);
+                    }
                 }
                 m_swallowNextLButtonUp = true;
                 return true;
@@ -18401,10 +19644,10 @@ public:
 
         if (manager.m_clock.enabled) {
             RECT cr = manager.GetClockRect(listView, dpi);
-            ClockHitPart cp =
-                HitTestClock(cr, clientPt, dpi, manager.m_clock.locked);
+            ClockHitPart cp = HitTestClock(
+                cr, clientPt, dpi, manager.m_clock.locked || manager.m_uiLocked);
             if (cp != ClockHitPart::None) {
-                if (manager.m_clock.locked) {
+                if (manager.m_clock.locked || manager.m_uiLocked) {
                     m_swallowNextLButtonUp = true;
                     return true;
                 }
@@ -18535,10 +19778,32 @@ public:
         if (!hitGroup) {
             // Clicking empty desktop clears group selection (unless Ctrl held).
             if (!(keys & MK_CONTROL) && manager.SelectedCount() > 0) {
+                auto prevSel = manager.SelectedGroupIdsInOrder();
+                std::vector<RECT> dirtyRects;
+                for (const auto& sid : prevSel) {
+                    if (const DesktopGroup* sg = manager.FindById(sid)) {
+                        RECT r = sg->effectiveRect;
+                        InflateRect(&r, ScaleDpi(16, dpi), ScaleDpi(16, dpi));
+                        dirtyRects.push_back(r);
+                    }
+                }
                 manager.ClearSelection();
-                InvalidateDesktopRect(listView, nullptr);
+                for (const RECT& r : dirtyRects) {
+                    InvalidateDesktopRect(listView, &r);
+                }
             }
             return false;  // Normal desktop!
+        }
+
+        // When global UI lock is enabled, block all group dragging, resizing,
+        // selection changes, and individual unlocking; keep real desktop icons
+        // clickable/openable normally.
+        if (manager.m_uiLocked) {
+            if (part == GroupHitPart::BodyItem) {
+                return false;
+            }
+            m_swallowNextLButtonUp = true;
+            return true;
         }
 
         // Ctrl + Click on header or empty interior toggles multi-group selection.
@@ -18588,8 +19853,24 @@ public:
         bool narrowSelectionOnClick = false;
         if (part != GroupHitPart::BodyItem) {
             if (!manager.IsGroupSelected(groupId)) {
+                auto prevSel = manager.SelectedGroupIdsInOrder();
+                std::vector<RECT> dirtyRects;
+                for (const auto& sid : prevSel) {
+                    if (const DesktopGroup* sg = manager.FindById(sid)) {
+                        RECT r = sg->effectiveRect;
+                        InflateRect(&r, ScaleDpi(16, dpi), ScaleDpi(16, dpi));
+                        dirtyRects.push_back(r);
+                    }
+                }
                 manager.SelectSingleGroup(groupId);
-                InvalidateDesktopRect(listView, nullptr);
+                if (const DesktopGroup* ng = manager.FindById(groupId)) {
+                    RECT r = ng->effectiveRect;
+                    InflateRect(&r, ScaleDpi(16, dpi), ScaleDpi(16, dpi));
+                    dirtyRects.push_back(r);
+                }
+                for (const RECT& r : dirtyRects) {
+                    InvalidateDesktopRect(listView, &r);
+                }
             } else if (manager.SelectedCount() > 1) {
                 narrowSelectionOnClick = true;
             }
@@ -18707,6 +19988,7 @@ public:
                         sms.lvIndex = m.cachedLvIndex;
                         sms.parsingName = m.parsingName;
                         sms.startViewPos = pos;
+                        sms.lastAppliedPos = pos;
                         sms.startIconRect = iconRc;
                         sms.relX = m.relX;
                         sms.relY = m.relY;
@@ -18744,6 +20026,9 @@ public:
                          POINT clientPt,
                          DesktopGroupManager& manager,
                          GroupCreationUI& ui) {
+        if (manager.m_uiLocked) {
+            return false;
+        }
         int dpi = GetWindowDpiSafe(listView);
         if (manager.m_todo.enabled) {
             RECT wr = manager.GetTodoRect(listView, dpi);
@@ -18804,7 +20089,11 @@ public:
                 m_swallowNextContextMenu = true;
                 POINT sp = clientPt;
                 ClientToScreen(listView, &sp);
-                ui.ShowClockContextMenu(listView, manager, sp);
+                if (manager.m_uiLocked) {
+                    ui.ShowPlusContextMenu(listView, manager, sp);
+                } else {
+                    ui.ShowClockContextMenu(listView, manager, sp);
+                }
                 return true;
             }
         }
@@ -18826,7 +20115,11 @@ public:
                 m_swallowNextContextMenu = true;
                 POINT sp = clientPt;
                 ClientToScreen(listView, &sp);
-                ui.ShowTodoContextMenu(listView, manager, sp, rowIdx);
+                if (manager.m_uiLocked) {
+                    ui.ShowPlusContextMenu(listView, manager, sp);
+                } else {
+                    ui.ShowTodoContextMenu(listView, manager, sp, rowIdx);
+                }
                 return true;
             }
         }
@@ -18837,7 +20130,11 @@ public:
                 m_swallowNextContextMenu = true;
                 POINT sp = clientPt;
                 ClientToScreen(listView, &sp);
-                ui.ShowFocusContextMenu(listView, manager, sp);
+                if (manager.m_uiLocked) {
+                    ui.ShowPlusContextMenu(listView, manager, sp);
+                } else {
+                    ui.ShowFocusContextMenu(listView, manager, sp);
+                }
                 return true;
             }
         }
@@ -18848,7 +20145,11 @@ public:
                 m_swallowNextContextMenu = true;
                 POINT sp = clientPt;
                 ClientToScreen(listView, &sp);
-                ui.ShowStatsContextMenu(listView, manager, sp);
+                if (manager.m_uiLocked) {
+                    ui.ShowPlusContextMenu(listView, manager, sp);
+                } else {
+                    ui.ShowStatsContextMenu(listView, manager, sp);
+                }
                 return true;
             }
         }
@@ -18858,6 +20159,15 @@ public:
             manager.HitTestTopGroup(clientPt, dpi, listView, &part);
         if (!hitGroup || part == GroupHitPart::BodyItem) {
             return false;  // Native shell context menu for icons / desktop!
+        }
+
+        if (manager.m_uiLocked) {
+            m_swallowNextRButtonUp = true;
+            m_swallowNextContextMenu = true;
+            POINT sp = clientPt;
+            ClientToScreen(listView, &sp);
+            ui.ShowPlusContextMenu(listView, manager, sp);
+            return true;
         }
 
         std::wstring groupId = hitGroup->id;
@@ -18875,13 +20185,16 @@ public:
 
     bool OnDragMouseMove(HWND listView,
                          POINT clientPt,
-                         DesktopGroupManager& manager) {
+                         DesktopGroupManager& manager,
+                         GroupRenderer& renderer,
+                         HWND dockHwnd = nullptr) {
         if (m_mode == Mode::None) {
             return false;
         }
 
         int dx = clientPt.x - m_startCursor.x;
         int dy = clientPt.y - m_startCursor.y;
+        int dpi = GetWindowDpiSafe(listView);
 
         if (m_mode == Mode::PendingMove) {
             int threshX = std::max(3, GetSystemMetrics(SM_CXDRAG));
@@ -18895,6 +20208,7 @@ public:
             for (const auto& dt : m_dragTargets) {
                 manager.m_activeDragGroupIds.insert(dt.groupId);
             }
+            StartGroupDragProxy(listView, manager, renderer, dpi, dockHwnd);
         } else if (m_mode == Mode::PendingClockMove) {
             int threshX = std::max(3, GetSystemMetrics(SM_CXDRAG));
             int threshY = std::max(3, GetSystemMetrics(SM_CYDRAG));
@@ -18904,6 +20218,8 @@ public:
             m_mode = Mode::MovingClock;
             m_hasMoved = true;
             manager.m_clockDragging = true;
+            StartWidgetDragProxy(listView, manager, renderer, WidgetKind::Clock,
+                                 m_startClockRect, dpi, dockHwnd);
         } else if (m_mode == Mode::PendingWidgetMove) {
             int threshX = std::max(3, GetSystemMetrics(SM_CXDRAG));
             int threshY = std::max(3, GetSystemMetrics(SM_CYDRAG));
@@ -18913,11 +20229,12 @@ public:
             m_mode = Mode::MovingWidget;
             m_hasMoved = true;
             manager.m_draggingWidget = m_activeWidget;
+            StartWidgetDragProxy(listView, manager, renderer, m_activeWidget,
+                                 m_startClockRect, dpi, dockHwnd);
         }
 
         RECT client = {};
         GetClientRect(listView, &client);
-        int dpi = GetWindowDpiSafe(listView);
         int minW = ScaleDpi(kMinWidth96, dpi);
         int minH = ScaleDpi(kMinHeight96, dpi);
 
@@ -18945,6 +20262,14 @@ public:
                          static_cast<int>(client.bottom) - wh));
             manager.SetWidgetPos(m_activeWidget, nx, ny);
             manager.m_activeGuides = std::move(newGuides);
+            if (m_proxyVisible) {
+                int adx = nx - m_startClockRect.left;
+                int ady = ny - m_startClockRect.top;
+                MoveDragProxyToClient(listView, m_proxyBaseRect.left + adx,
+                                      m_proxyBaseRect.top + ady);
+                UpdateGuideOverlays(listView, manager.m_activeGuides, dpi);
+                return true;
+            }
             RECT newRect = {nx, ny, nx + ww, ny + wh};
             RECT dirty = {};
             UnionRect(&dirty, &oldRect, &newRect);
@@ -18961,8 +20286,8 @@ public:
                 UnionRect(&dirty, &dirty, &gr);
             }
             InflateRect(&dirty, 20, 20);
-            InvalidateDesktopRect(listView, &dirty);
-            UpdateWindow(listView);
+            QueueDragDirtyRect(dirty);
+            MaybeFlushDragFrame(listView, manager, false);
             return true;
         }
 
@@ -19076,8 +20401,8 @@ public:
             RECT dirty = {};
             UnionRect(&dirty, &oldRect, &newRect);
             InflateRect(&dirty, ScaleDpi(24, dpi), ScaleDpi(24, dpi));
-            InvalidateDesktopRect(listView, &dirty);
-            UpdateWindow(listView);
+            QueueDragDirtyRect(dirty);
+            MaybeFlushDragFrame(listView, manager, false);
             return true;
         }
 
@@ -19165,8 +20490,8 @@ public:
             RECT dirty = {};
             UnionRect(&dirty, &oldRect, &newRect);
             InflateRect(&dirty, ScaleDpi(24, dpi), ScaleDpi(24, dpi));
-            InvalidateDesktopRect(listView, &dirty);
-            UpdateWindow(listView);
+            QueueDragDirtyRect(dirty);
+            MaybeFlushDragFrame(listView, manager, false);
             return true;
         }
 
@@ -19198,6 +20523,14 @@ public:
             manager.m_clock.y = ny;
             manager.m_clock.hasSavedPos = true;
             manager.m_activeGuides = std::move(newGuides);
+            if (m_proxyVisible) {
+                int adx = nx - m_startClockRect.left;
+                int ady = ny - m_startClockRect.top;
+                MoveDragProxyToClient(listView, m_proxyBaseRect.left + adx,
+                                      m_proxyBaseRect.top + ady);
+                UpdateGuideOverlays(listView, manager.m_activeGuides, dpi);
+                return true;
+            }
 
             RECT newRect = {nx, ny, nx + cw, ny + ch};
             RECT dirty = {};
@@ -19215,8 +20548,8 @@ public:
                 UnionRect(&dirty, &dirty, &gr);
             }
             InflateRect(&dirty, 20, 20);
-            InvalidateDesktopRect(listView, &dirty);
-            UpdateWindow(listView);
+            QueueDragDirtyRect(dirty);
+            MaybeFlushDragFrame(listView, manager, false);
             return true;
         }
 
@@ -19253,64 +20586,60 @@ public:
 
             manager.m_activeGuides = std::move(newGuides);
 
-            RECT dirty = {};
-            bool hasDirty = false;
-            auto addDirty = [&](const RECT& r) {
-                if (!hasDirty) {
-                    dirty = r;
-                    hasDirty = true;
-                } else {
-                    UnionRect(&dirty, &dirty, &r);
-                }
-            };
-
-            if (hadGuides || !manager.m_activeGuides.empty()) {
-                for (const auto& sg : prevGuides) {
-                    addDirty(sg.vertical
-                                 ? RECT{sg.pos - 2, sg.start, sg.pos + 3, sg.end}
-                                 : RECT{sg.start, sg.pos - 2, sg.end, sg.pos + 3});
-                }
-                for (const auto& sg : manager.m_activeGuides) {
-                    addDirty(sg.vertical
-                                 ? RECT{sg.pos - 2, sg.start, sg.pos + 3, sg.end}
-                                 : RECT{sg.start, sg.pos - 2, sg.end, sg.pos + 3});
+            for (const auto& dt : m_dragTargets) {
+                if (DesktopGroup* g = manager.FindById(dt.groupId)) {
+                    int gw = dt.startRect.right - dt.startRect.left;
+                    int gh = dt.startRect.bottom - dt.startRect.top;
+                    int newX = dt.startRect.left + appliedDx;
+                    int newY = dt.startRect.top + appliedDy;
+                    g->effectiveRect = {newX, newY, newX + gw, newY + gh};
+                    g->x = newX;
+                    g->y = newY;
                 }
             }
 
-            int lvCount = ListView_GetItemCount(listView);
-            bool autoArr = IsListViewAutoArrange(listView);
+            if (m_proxyVisible) {
+                // Pure GPU-composited DWM window move: zero ListView repaints,
+                // zero icon relayout storms, zero flicker.
+                MoveDragProxyToClient(listView,
+                                      m_proxyBaseRect.left + appliedDx,
+                                      m_proxyBaseRect.top + appliedDy);
+                UpdateGuideOverlays(listView, manager.m_activeGuides, dpi);
+                return true;
+            }
+
+            auto queueGuideRect = [&](const SnapGuide& sg) {
+                RECT gr = sg.vertical
+                              ? RECT{sg.pos - 3, sg.start - 2, sg.pos + 4,
+                                     sg.end + 2}
+                              : RECT{sg.start - 2, sg.pos - 3, sg.end + 2,
+                                     sg.pos + 4};
+                QueueDragDirtyRect(gr);
+            };
+            if (hadGuides || !manager.m_activeGuides.empty()) {
+                for (const auto& sg : prevGuides) {
+                    queueGuideRect(sg);
+                }
+                for (const auto& sg : manager.m_activeGuides) {
+                    queueGuideRect(sg);
+                }
+            }
+
             for (const auto& dt : m_dragTargets) {
                 DesktopGroup* g = manager.FindById(dt.groupId);
                 if (!g) {
                     continue;
                 }
-                addDirty(g->effectiveRect);
-                int gw = dt.startRect.right - dt.startRect.left;
-                int gh = dt.startRect.bottom - dt.startRect.top;
-                int newX = dt.startRect.left + appliedDx;
-                int newY = dt.startRect.top + appliedDy;
-                g->effectiveRect = {newX, newY, newX + gw, newY + gh};
-                g->x = newX;
-                g->y = newY;
-                addDirty(g->effectiveRect);
-
-                if (!autoArr) {
-                    for (const auto& sms : dt.members) {
-                        if (sms.lvIndex >= 0 && sms.lvIndex < lvCount) {
-                            ListView_SetItemPosition32(
-                                listView, sms.lvIndex,
-                                newX + m_startOrigin.x + sms.relX,
-                                newY + m_startOrigin.y + sms.relY);
-                        }
-                    }
-                }
+                RECT oldR = dt.startRect;
+                InflateRect(&oldR, 20, 20);
+                RECT newR = g->effectiveRect;
+                InflateRect(&newR, 20, 20);
+                QueueDragDirtyRect(oldR);
+                QueueDragDirtyRect(newR);
             }
 
-            if (hasDirty) {
-                InflateRect(&dirty, 20, 20);
-                InvalidateDesktopRect(listView, &dirty);
-                UpdateWindow(listView);
-            }
+            m_pendingGroupIconMove = true;
+            MaybeFlushDragFrame(listView, manager, false);
             return true;
         }
 
@@ -19431,9 +20760,9 @@ public:
 
         RECT dirty = {};
         UnionRect(&dirty, &oldRect, &g->effectiveRect);
-        InflateRect(&dirty, 10, 10);
-        InvalidateDesktopRect(listView, &dirty);
-        UpdateWindow(listView);
+        InflateRect(&dirty, 14, 14);
+        QueueDragDirtyRect(dirty);
+        MaybeFlushDragFrame(listView, manager, false);
         return true;
     }
 
@@ -19455,6 +20784,11 @@ public:
             return false;
         }
 
+        // Flush any throttled drag move / icon position before tearing down state.
+        MaybeFlushDragFrame(listView, manager, true);
+        HideGuideOverlays();
+
+        const bool wasProxyVisible = m_proxyVisible;
         Mode prevMode = m_mode;
         bool didMove = m_hasMoved;
         bool bodyEmptyClick = m_startedInBodyEmpty;
@@ -19463,9 +20797,31 @@ public:
         int lockedItemIndex = m_lockedItemIndex;
         bool lockedItemCtrl = m_lockedItemCtrl;
         std::wstring groupId = m_activeGroupId;
+        std::vector<DragGroupTarget> movedTargets = std::move(m_dragTargets);
         std::vector<std::wstring> movedIds;
-        for (const auto& dt : m_dragTargets) {
+        for (const auto& dt : movedTargets) {
             movedIds.push_back(dt.groupId);
+        }
+
+        // If dragging via DWM proxy, commit final member icon positions ONCE
+        // while the proxy still seamlessly covers the final drop spot.
+        if (wasProxyVisible && prevMode == Mode::Moving && didMove &&
+            !IsListViewAutoArrange(listView)) {
+            int lvCount = ListView_GetItemCount(listView);
+            for (const auto& dt : movedTargets) {
+                if (const DesktopGroup* mg = manager.FindById(dt.groupId)) {
+                    for (const auto& sms : dt.members) {
+                        if (sms.lvIndex < 0 || sms.lvIndex >= lvCount) continue;
+                        int nx = mg->x + m_startOrigin.x + sms.relX;
+                        int ny = mg->y + m_startOrigin.y + sms.relY;
+                        if (nx != sms.startViewPos.x ||
+                            ny != sms.startViewPos.y) {
+                            ListView_SetItemPosition32(listView, sms.lvIndex,
+                                                       nx, ny);
+                        }
+                    }
+                }
+            }
         }
 
         m_mode = Mode::None;
@@ -19476,6 +20832,8 @@ public:
         m_lockedItemIndex = -1;
         m_lockedItemCtrl = false;
         manager.m_activeDragGroupIds.clear();
+        manager.m_proxyActive = false;
+        g_proxyHiddenItems.clear();
         WidgetKind prevWidget = m_activeWidget;
         m_activeWidget = WidgetKind::None;
         manager.m_clockDragging = false;
@@ -19484,14 +20842,38 @@ public:
         manager.m_resizingWidget = false;
         m_clockResizePart = ClockHitPart::None;
         bool hadGuides = !manager.m_activeGuides.empty();
+        std::vector<RECT> guideDirtyRects;
+        if (!wasProxyVisible) {
+            for (const auto& sg : manager.m_activeGuides) {
+                guideDirtyRects.push_back(
+                    sg.vertical ? RECT{sg.pos - 4, sg.start - 2, sg.pos + 5,
+                                       sg.end + 2}
+                                : RECT{sg.start - 2, sg.pos - 4, sg.end + 2,
+                                       sg.pos + 5});
+            }
+        }
         MoveGuidesToDying(manager);
-        if (hadGuides && AnimationsEnabled()) {
+        if (!wasProxyVisible && hadGuides && AnimationsEnabled()) {
             EnsureAnimTimer(listView);
+        } else if (wasProxyVisible) {
+            manager.m_dyingGuides.clear();
         }
 
         if (GetCapture() == listView) {
             ReleaseCapture();
         }
+
+        const bool dblBuf = IsListViewDoubleBuffered(listView);
+        auto flushAndHideProxy = [&](const std::vector<RECT>& rects) {
+            for (const RECT& r : rects) {
+                InvalidateRect(listView, &r, dblBuf ? FALSE : TRUE);
+            }
+            if (wasProxyVisible) {
+                RedrawWindow(listView, nullptr, nullptr,
+                             RDW_UPDATENOW | (dblBuf ? RDW_NOERASE : 0));
+                HideDragProxy();
+            }
+        };
 
         if (prevMode == Mode::PendingWidgetMove ||
             prevMode == Mode::MovingWidget ||
@@ -19502,14 +20884,14 @@ public:
                        prevWidget == WidgetKind::Focus) {
                 OpenPomodoroFullscreen(listView);
             }
-            if (hadGuides) {
-                InvalidateDesktopRect(listView, nullptr);
-            } else if (prevWidget != WidgetKind::None) {
+            std::vector<RECT> flushRects = guideDirtyRects;
+            if (prevWidget != WidgetKind::None) {
                 int dpi = GetWindowDpiSafe(listView);
                 RECT wr = manager.GetWidgetRect(prevWidget, listView, dpi);
                 InflateRect(&wr, ScaleDpi(24, dpi), ScaleDpi(24, dpi));
-                InvalidateDesktopRect(listView, &wr);
+                flushRects.push_back(wr);
             }
+            flushAndHideProxy(flushRects);
             return true;
         }
 
@@ -19519,14 +20901,12 @@ public:
             if (didMove) {
                 manager.SaveNow();
             }
-            if (hadGuides) {
-                InvalidateDesktopRect(listView, nullptr);
-            } else {
-                int dpi = GetWindowDpiSafe(listView);
-                RECT cr = manager.GetClockRect(listView, dpi);
-                InflateRect(&cr, ScaleDpi(24, dpi), ScaleDpi(24, dpi));
-                InvalidateDesktopRect(listView, &cr);
-            }
+            std::vector<RECT> flushRects = guideDirtyRects;
+            int dpi = GetWindowDpiSafe(listView);
+            RECT cr = manager.GetClockRect(listView, dpi);
+            InflateRect(&cr, ScaleDpi(24, dpi), ScaleDpi(24, dpi));
+            flushRects.push_back(cr);
+            flushAndHideProxy(flushRects);
             return true;
         }
 
@@ -19549,12 +20929,24 @@ public:
                 SetFocus(listView);
             } else {
                 if (narrowClick) {
+                    int dpi = GetWindowDpiSafe(listView);
+                    auto prevSel = manager.SelectedGroupIdsInOrder();
                     manager.SelectSingleGroup(groupId);
-                    InvalidateDesktopRect(listView, nullptr);
+                    for (const auto& sid : prevSel) {
+                        if (const DesktopGroup* sg = manager.FindById(sid)) {
+                            RECT r = sg->effectiveRect;
+                            InflateRect(&r, ScaleDpi(16, dpi),
+                                        ScaleDpi(16, dpi));
+                            InvalidateDesktopRect(listView, &r);
+                        }
+                    }
                 }
                 if (bodyEmptyClick) {
                     ListView_SetItemState(listView, -1, 0, LVIS_SELECTED);
                 }
+            }
+            if (wasProxyVisible) {
+                HideDragProxy();
             }
         } else if (didMove) {
             int dpi = GetWindowDpiSafe(listView);
@@ -19575,13 +20967,26 @@ public:
                     QueueIconPosAnims(listView, anims);
                 }
             }
-            if (hadGuides) {
-                InvalidateDesktopRect(listView, nullptr);
+            std::vector<RECT> flushRects = guideDirtyRects;
+            if (prevMode == Mode::Moving) {
+                for (const auto& dt : movedTargets) {
+                    if (DesktopGroup* mg = manager.FindById(dt.groupId)) {
+                        RECT mr = mg->effectiveRect;
+                        InflateRect(&mr, ScaleDpi(26, dpi), ScaleDpi(26, dpi));
+                        flushRects.push_back(mr);
+                    }
+                }
             } else if (DesktopGroup* g = manager.FindById(groupId)) {
-                InvalidateDesktopRect(listView, &g->effectiveRect);
+                RECT mr = g->effectiveRect;
+                InflateRect(&mr, ScaleDpi(20, dpi), ScaleDpi(20, dpi));
+                flushRects.push_back(mr);
             }
+            flushAndHideProxy(flushRects);
             manager.SaveNow();
         } else {
+            if (wasProxyVisible) {
+                HideDragProxy();
+            }
             manager.FlushIfDirty();
         }
 
@@ -19589,9 +20994,12 @@ public:
     }
 
     void CancelActiveDrag(HWND listView, DesktopGroupManager& manager) {
+        ClearPendingDragFrame(listView);
+        HideGuideOverlays();
         if (m_mode == Mode::None) {
             return;
         }
+        const bool wasProxyVisible = m_proxyVisible;
         Mode prevMode = m_mode;
         std::wstring groupId = m_activeGroupId;
         RECT restoreRect = m_startGroupRect;
@@ -19605,6 +21013,8 @@ public:
         m_lockedItemIndex = -1;
         m_lockedItemCtrl = false;
         manager.m_activeDragGroupIds.clear();
+        manager.m_proxyActive = false;
+        g_proxyHiddenItems.clear();
         WidgetKind prevWidget = m_activeWidget;
         m_activeWidget = WidgetKind::None;
         manager.m_clockDragging = false;
@@ -19617,6 +21027,18 @@ public:
         if (GetCapture() == listView) {
             ReleaseCapture();
         }
+
+        auto finishCancel = [&](const RECT& rc) {
+            bool dblBuf = IsListViewDoubleBuffered(listView);
+            if (wasProxyVisible) {
+                InvalidateRect(listView, &rc, dblBuf ? FALSE : TRUE);
+                RedrawWindow(listView, nullptr, nullptr,
+                             RDW_UPDATENOW | (dblBuf ? RDW_NOERASE : 0));
+                HideDragProxy();
+            } else {
+                InvalidateDesktopRect(listView, &rc);
+            }
+        };
 
         bool autoArr = IsListViewAutoArrange(listView);
         int lvCount = ListView_GetItemCount(listView);
@@ -19639,7 +21061,9 @@ public:
                 manager.m_todo.y = m_startClockRect.top;
                 manager.m_todo.hasSavedPos = m_startClockHasSavedPos;
             }
-            InvalidateDesktopRect(listView, nullptr);
+            RECT rr = m_startClockRect;
+            InflateRect(&rr, 28, 28);
+            finishCancel(rr);
             return;
         }
         if (prevMode == Mode::MovingClock || prevMode == Mode::ResizingClock) {
@@ -19647,10 +21071,14 @@ public:
             manager.m_clock.x = m_startClockRect.left;
             manager.m_clock.y = m_startClockRect.top;
             manager.m_clock.hasSavedPos = m_startClockHasSavedPos;
-            InvalidateDesktopRect(listView, nullptr);
+            RECT rr = m_startClockRect;
+            InflateRect(&rr, 28, 28);
+            finishCancel(rr);
             return;
         }
+        RECT rr = restoreRect;
         if (prevMode == Mode::Moving) {
+            bool anyR = false;
             for (const auto& dt : targets) {
                 if (DesktopGroup* g = manager.FindById(dt.groupId)) {
                     g->effectiveRect = dt.startRect;
@@ -19658,7 +21086,13 @@ public:
                     g->y = dt.startRect.top;
                     g->width = dt.startRect.right - dt.startRect.left;
                     g->height = dt.startRect.bottom - dt.startRect.top;
-                    if (!autoArr) {
+                    if (!anyR) {
+                        rr = dt.startRect;
+                        anyR = true;
+                    } else {
+                        UnionRect(&rr, &rr, &dt.startRect);
+                    }
+                    if (!wasProxyVisible && !autoArr) {
                         for (const auto& sms : dt.members) {
                             if (sms.lvIndex >= 0 && sms.lvIndex < lvCount) {
                                 ListView_SetItemPosition32(
@@ -19676,7 +21110,8 @@ public:
             g->width = restoreRect.right - restoreRect.left;
             g->height = restoreRect.bottom - restoreRect.top;
         }
-        InvalidateDesktopRect(listView, nullptr);
+        InflateRect(&rr, 28, 28);
+        finishCancel(rr);
     }
 
     // ---- OLE desktop & external icon drag tracking ----
@@ -20015,7 +21450,502 @@ public:
         }
     }
 
+    void OnDragPaintTimer(HWND listView, DesktopGroupManager& manager) {
+        if (listView && IsWindow(listView)) {
+            KillTimer(listView, kDragPaintTimerId);
+        }
+        MaybeFlushDragFrame(listView, manager, true);
+    }
+
 private:
+    static inline constexpr PCWSTR kDragProxyClass = L"DSC_DragProxy_v1";
+    static inline constexpr PCWSTR kSnapGuideClass = L"DSC_SnapGuide_v1";
+    static inline constexpr size_t kMaxGuideOverlays = 4;
+
+    static HINSTANCE GetDragModInstance() {
+        HMODULE mod = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                               GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                           reinterpret_cast<LPCWSTR>(&SnapGuideWndProc),
+                           &mod);
+        return mod ? mod : GetModuleHandleW(nullptr);
+    }
+
+    static LRESULT CALLBACK SnapGuideWndProc(HWND hwnd,
+                                             UINT msg,
+                                             WPARAM wParam,
+                                             LPARAM lParam) {
+        if (msg == WM_ERASEBKGND) {
+            HDC hdc = reinterpret_cast<HDC>(wParam);
+            RECT rc = {};
+            GetClientRect(hwnd, &rc);
+            COLORREF col = static_cast<COLORREF>(
+                GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+            HBRUSH br = CreateSolidBrush(col);
+            if (br) {
+                FillRect(hdc, &rc, br);
+                DeleteObject(br);
+            }
+            return 1;
+        }
+        if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+        return DefWindowProcW(hwnd, msg, wParam, lParam);
+    }
+
+    bool EnsureDragProxyWindow() {
+        if (m_dragProxyHwnd && IsWindow(m_dragProxyHwnd)) return true;
+        HINSTANCE hi = GetDragModInstance();
+        if (!m_dragClassesRegistered) {
+            WNDCLASSEXW pc = {};
+            pc.cbSize = sizeof(pc);
+            pc.lpfnWndProc = DefWindowProcW;
+            pc.hInstance = hi;
+            pc.lpszClassName = kDragProxyClass;
+            if (!RegisterClassExW(&pc) &&
+                GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+                return false;
+            }
+            WNDCLASSEXW gc = {};
+            gc.cbSize = sizeof(gc);
+            gc.lpfnWndProc = SnapGuideWndProc;
+            gc.hInstance = hi;
+            gc.lpszClassName = kSnapGuideClass;
+            if (!RegisterClassExW(&gc) &&
+                GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+                return false;
+            }
+            m_dragClassesRegistered = true;
+        }
+        m_dragProxyHwnd = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
+                WS_EX_TOPMOST | WS_EX_TRANSPARENT,
+            kDragProxyClass, L"", WS_POPUP, 0, 0, 16, 16, nullptr, nullptr, hi,
+            nullptr);
+        return m_dragProxyHwnd != nullptr;
+    }
+
+    bool EnsureGuideWindow(size_t idx) {
+        if (idx >= kMaxGuideOverlays) return false;
+        if (m_guideHwnds[idx] && IsWindow(m_guideHwnds[idx])) return true;
+        if (!EnsureDragProxyWindow()) return false;
+        HWND hw = CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE |
+                WS_EX_TOPMOST | WS_EX_TRANSPARENT,
+            kSnapGuideClass, L"", WS_POPUP, 0, 0, 2, 2, nullptr, nullptr,
+            GetDragModInstance(), nullptr);
+        m_guideHwnds[idx] = hw;
+        return hw != nullptr;
+    }
+
+    void HideGuideOverlays() {
+        for (size_t i = 0; i < kMaxGuideOverlays; i++) {
+            if (m_guideHwnds[i] && IsWindow(m_guideHwnds[i])) {
+                ShowWindow(m_guideHwnds[i], SW_HIDE);
+            }
+        }
+        m_lastGuideStates.clear();
+    }
+
+    void HideDragProxy() {
+        HideGuideOverlays();
+        if (m_dragProxyHwnd && IsWindow(m_dragProxyHwnd)) {
+            ShowWindow(m_dragProxyHwnd, SW_HIDE);
+        }
+        m_proxyVisible = false;
+    }
+
+    void DestroyDragOverlays() {
+        HideDragProxy();
+        for (size_t i = 0; i < kMaxGuideOverlays; i++) {
+            if (m_guideHwnds[i] && IsWindow(m_guideHwnds[i])) {
+                DestroyWindow(m_guideHwnds[i]);
+            }
+            m_guideHwnds[i] = nullptr;
+        }
+        if (m_dragProxyHwnd && IsWindow(m_dragProxyHwnd)) {
+            DestroyWindow(m_dragProxyHwnd);
+        }
+        m_dragProxyHwnd = nullptr;
+        if (m_dragClassesRegistered) {
+            HINSTANCE hi = GetDragModInstance();
+            UnregisterClassW(kSnapGuideClass, hi);
+            UnregisterClassW(kDragProxyClass, hi);
+            m_dragClassesRegistered = false;
+        }
+    }
+
+    void UpdateGuideOverlays(HWND listView,
+                             const std::vector<SnapGuide>& guides,
+                             int dpi) {
+        size_t n = std::min(guides.size(), kMaxGuideOverlays);
+        bool same = (n == m_lastGuideStates.size());
+        if (same) {
+            for (size_t i = 0; i < n; i++) {
+                const auto& a = guides[i];
+                const auto& b = m_lastGuideStates[i];
+                if (a.vertical != b.vertical || a.pos != b.pos ||
+                    a.start != b.start || a.end != b.end ||
+                    a.isScreenCenter != b.isScreenCenter) {
+                    same = false;
+                    break;
+                }
+            }
+        }
+        if (same) return;
+        m_lastGuideStates.assign(guides.begin(), guides.begin() + n);
+
+        int thick = std::max(1, ScaleDpi(1, dpi));
+        for (size_t i = 0; i < kMaxGuideOverlays; i++) {
+            if (i >= n) {
+                if (m_guideHwnds[i] && IsWindow(m_guideHwnds[i])) {
+                    ShowWindow(m_guideHwnds[i], SW_HIDE);
+                }
+                continue;
+            }
+            if (!EnsureGuideWindow(i)) continue;
+            HWND hw = m_guideHwnds[i];
+            const SnapGuide& g = guides[i];
+            COLORREF col =
+                g.isScreenCenter ? RGB(102, 212, 255) : RGB(224, 236, 252);
+            BYTE alpha = g.isScreenCenter ? 215 : 155;
+            LONG_PTR prevCol = GetWindowLongPtrW(hw, GWLP_USERDATA);
+            SetWindowLongPtrW(hw, GWLP_USERDATA, static_cast<LONG_PTR>(col));
+            SetLayeredWindowAttributes(hw, 0, alpha, LWA_ALPHA);
+            POINT pt = {g.vertical ? g.pos : g.start,
+                        g.vertical ? g.start : g.pos};
+            int gw = g.vertical ? thick : std::max(1, g.end - g.start);
+            int gh = g.vertical ? std::max(1, g.end - g.start) : thick;
+            ClientToScreen(listView, &pt);
+            SetWindowPos(hw, HWND_TOPMOST, pt.x, pt.y, gw, gh,
+                         SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            if (static_cast<COLORREF>(prevCol) != col) {
+                InvalidateRect(hw, nullptr, TRUE);
+            }
+        }
+    }
+
+    void MoveDragProxyToClient(HWND listView, int clientX, int clientY) {
+        if (!m_dragProxyHwnd || !IsWindow(m_dragProxyHwnd)) return;
+        POINT scr = {clientX, clientY};
+        ClientToScreen(listView, &scr);
+        SetWindowPos(m_dragProxyHwnd, nullptr, scr.x, scr.y, 0, 0,
+                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    template <typename DrawFn>
+    bool UploadTwoPassProxy(HWND listView,
+                            const RECT& proxyClientRc,
+                            HWND dockHwnd,
+                            DrawFn&& drawFn) {
+        int w = proxyClientRc.right - proxyClientRc.left;
+        int h = proxyClientRc.bottom - proxyClientRc.top;
+        if (w <= 0 || h <= 0 || w > 3840 || h > 2160) return false;
+        if (!EnsureDragProxyWindow()) return false;
+
+        HDC screenDc = GetDC(nullptr);
+        HDC dcB = CreateCompatibleDC(screenDc);
+        HDC dcW = CreateCompatibleDC(screenDc);
+        BITMAPINFO bmi = {};
+        bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+        bmi.bmiHeader.biWidth = w;
+        bmi.bmiHeader.biHeight = -h;
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        void* bitsB = nullptr;
+        void* bitsW = nullptr;
+        HBITMAP dibB =
+            CreateDIBSection(dcB, &bmi, DIB_RGB_COLORS, &bitsB, nullptr, 0);
+        HBITMAP dibW =
+            CreateDIBSection(dcW, &bmi, DIB_RGB_COLORS, &bitsW, nullptr, 0);
+        bool ok = false;
+        if (dcB && dcW && dibB && dibW && bitsB && bitsW) {
+            HGDIOBJ oldB = SelectObject(dcB, dibB);
+            HGDIOBJ oldW = SelectObject(dcW, dibW);
+            const size_t pxCount = static_cast<size_t>(w) * h;
+            uint32_t* pxB = static_cast<uint32_t*>(bitsB);
+            uint32_t* pxW = static_cast<uint32_t*>(bitsW);
+            memset(pxB, 0x00, pxCount * 4);
+            memset(pxW, 0xFF, pxCount * 4);
+
+            // Render exact GDI/AlphaBlend content on both black and white.
+            SetViewportOrgEx(dcB, -proxyClientRc.left, -proxyClientRc.top,
+                             nullptr);
+            drawFn(dcB);
+            SetViewportOrgEx(dcB, 0, 0, nullptr);
+
+            SetViewportOrgEx(dcW, -proxyClientRc.left, -proxyClientRc.top,
+                             nullptr);
+            drawFn(dcW);
+            SetViewportOrgEx(dcW, 0, 0, nullptr);
+            GdiFlush();
+
+            // Exact premultiplied BGRA recovery: alpha = 255 - (white - black).
+            for (size_t i = 0; i < pxCount; i++) {
+                uint32_t bv = pxB[i];
+                uint32_t wv = pxW[i];
+                int bR = static_cast<int>((bv >> 16) & 0xFFu);
+                int bG = static_cast<int>((bv >> 8) & 0xFFu);
+                int bB = static_cast<int>(bv & 0xFFu);
+                int wR = static_cast<int>((wv >> 16) & 0xFFu);
+                int wG = static_cast<int>((wv >> 8) & 0xFFu);
+                int wB = static_cast<int>(wv & 0xFFu);
+                int aR = 255 - (wR - bR);
+                int aG = 255 - (wG - bG);
+                int aB = 255 - (wB - bB);
+                int a = std::clamp((aR + aG + aB + 1) / 3, 0, 255);
+                uint32_t pR = static_cast<uint32_t>(std::min(bR, a));
+                uint32_t pG = static_cast<uint32_t>(std::min(bG, a));
+                uint32_t pB = static_cast<uint32_t>(std::min(bB, a));
+                pxB[i] = (static_cast<uint32_t>(a) << 24) | (pR << 16) |
+                         (pG << 8) | pB;
+            }
+
+            POINT dstScr = {proxyClientRc.left, proxyClientRc.top};
+            ClientToScreen(listView, &dstScr);
+            SIZE sz = {w, h};
+            POINT srcPt = {0, 0};
+            BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+            ok = UpdateLayeredWindow(m_dragProxyHwnd, screenDc, &dstScr, &sz,
+                                     dcB, &srcPt, 0, &bf, ULW_ALPHA) != FALSE;
+            if (ok) {
+                HWND insertAfter =
+                    (dockHwnd && IsWindow(dockHwnd) && IsWindowVisible(dockHwnd))
+                        ? dockHwnd
+                        : HWND_TOPMOST;
+                SetWindowPos(m_dragProxyHwnd, insertAfter, dstScr.x, dstScr.y,
+                             w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+                m_proxyBaseRect = proxyClientRc;
+                m_proxyVisible = true;
+            }
+            SelectObject(dcB, oldB);
+            SelectObject(dcW, oldW);
+        }
+        if (dibB) DeleteObject(dibB);
+        if (dibW) DeleteObject(dibW);
+        if (dcB) DeleteDC(dcB);
+        if (dcW) DeleteDC(dcW);
+        ReleaseDC(nullptr, screenDc);
+        return ok;
+    }
+
+    void StartGroupDragProxy(HWND listView,
+                             DesktopGroupManager& manager,
+                             GroupRenderer& renderer,
+                             int dpi,
+                             HWND dockHwnd) {
+        if (m_dragTargets.empty()) return;
+        RECT bounds = m_startUnionRect;
+        int pad = ScaleDpi(24, dpi);
+        InflateRect(&bounds, pad, pad);
+        int lvCount = ListView_GetItemCount(listView);
+        for (const auto& dt : m_dragTargets) {
+            for (const auto& sms : dt.members) {
+                if (sms.lvIndex >= 0 && sms.lvIndex < lvCount) {
+                    RECT ir = {};
+                    if (ListView_GetItemRect(listView, sms.lvIndex, &ir,
+                                             LVIR_BOUNDS)) {
+                        InflateRect(&ir, ScaleDpi(8, dpi), ScaleDpi(8, dpi));
+                        UnionRect(&bounds, &bounds, &ir);
+                    }
+                }
+            }
+        }
+        HIMAGELIST himl = ListView_GetImageList(listView, LVSIL_NORMAL);
+        int iw = 0, ih = 0;
+        if (himl) ImageList_GetIconSize(himl, &iw, &ih);
+        HFONT lvFont =
+            reinterpret_cast<HFONT>(SendMessageW(listView, WM_GETFONT, 0, 0));
+
+        bool ok = UploadTwoPassProxy(
+            listView, bounds, dockHwnd, [&](HDC hdc) {
+                for (const auto& dt : m_dragTargets) {
+                    const DesktopGroup* g = manager.FindById(dt.groupId);
+                    if (!g) continue;
+                    DesktopGroup visual = *g;
+                    visual.effectiveRect = dt.startRect;
+                    renderer.PaintGroup(hdc, visual, dpi, true, false, true,
+                                        true, false, false, false, false, 1.0f,
+                                        255, manager.m_uiLocked);
+                }
+                SetBkMode(hdc, TRANSPARENT);
+                HGDIOBJ oldLvFont = lvFont ? SelectObject(hdc, lvFont) : nullptr;
+                for (const auto& dt : m_dragTargets) {
+                    for (const auto& sms : dt.members) {
+                        if (sms.lvIndex < 0 || sms.lvIndex >= lvCount) continue;
+                        WCHAR txt[MAX_PATH] = {};
+                        LVITEMW lvi = {};
+                        lvi.mask = LVIF_IMAGE | LVIF_STATE | LVIF_TEXT;
+                        lvi.iItem = sms.lvIndex;
+                        lvi.stateMask = LVIS_OVERLAYMASK;
+                        lvi.pszText = txt;
+                        lvi.cchTextMax = ARRAYSIZE(txt);
+                        if (!ListView_GetItem(listView, &lvi)) continue;
+                        RECT iconRc = {};
+                        if (himl && iw > 0 && ih > 0 &&
+                            ListView_GetItemRect(listView, sms.lvIndex, &iconRc,
+                                                 LVIR_ICON)) {
+                            int ix = iconRc.left +
+                                     (iconRc.right - iconRc.left - iw) / 2;
+                            int iy = iconRc.top +
+                                     (iconRc.bottom - iconRc.top - ih) / 2;
+                            UINT ov = (g_settings.hide_arrows ||
+                                       g_settings.hide_shields)
+                                          ? 0
+                                          : (lvi.state & LVIS_OVERLAYMASK);
+                            ImageList_DrawEx(himl, lvi.iImage, hdc, ix, iy, iw,
+                                             ih, CLR_NONE, CLR_NONE,
+                                             ILD_TRANSPARENT | ov);
+                        }
+                        if (txt[0] && !g_settings.hide_all_text &&
+                            !ShouldHideLabel(txt, -1)) {
+                            RECT lblRc = {};
+                            if (ListView_GetItemRect(listView, sms.lvIndex,
+                                                     &lblRc, LVIR_LABEL)) {
+                                RECT shRc = lblRc;
+                                OffsetRect(&shRc, 0, 1);
+                                SetTextColor(hdc, RGB(0, 0, 0));
+                                CallRawDrawTextW(
+                                    hdc, txt, -1, &shRc,
+                                    DT_CENTER | DT_TOP | DT_WORDBREAK |
+                                        DT_END_ELLIPSIS | DT_NOPREFIX);
+                                SetTextColor(hdc, RGB(255, 255, 255));
+                                CallRawDrawTextW(
+                                    hdc, txt, -1, &lblRc,
+                                    DT_CENTER | DT_TOP | DT_WORDBREAK |
+                                        DT_END_ELLIPSIS | DT_NOPREFIX);
+                            }
+                        }
+                    }
+                }
+                if (oldLvFont) SelectObject(hdc, oldLvFont);
+            });
+        if (!ok) return;
+
+        // Now hide the real resting group(s) + member icons cleanly behind the proxy.
+        g_proxyHiddenItems.clear();
+        for (const auto& dt : m_dragTargets) {
+            for (const auto& sms : dt.members) {
+                if (sms.lvIndex >= 0 && sms.lvIndex < lvCount) {
+                    g_proxyHiddenItems.push_back(sms.lvIndex);
+                }
+            }
+        }
+        manager.m_proxyActive = true;
+        bool dblBuf = IsListViewDoubleBuffered(listView);
+        InvalidateRect(listView, &bounds, dblBuf ? FALSE : TRUE);
+        RedrawWindow(listView, nullptr, nullptr,
+                     RDW_UPDATENOW | (dblBuf ? RDW_NOERASE : 0));
+    }
+
+    void StartWidgetDragProxy(HWND listView,
+                              DesktopGroupManager& manager,
+                              GroupRenderer& renderer,
+                              WidgetKind wk,
+                              const RECT& widgetStartRc,
+                              int dpi,
+                              HWND dockHwnd) {
+        RECT bounds = widgetStartRc;
+        InflateRect(&bounds, ScaleDpi(24, dpi), ScaleDpi(24, dpi));
+        bool ok = UploadTwoPassProxy(
+            listView, bounds, dockHwnd, [&](HDC hdc) {
+                switch (wk) {
+                    case WidgetKind::Clock:
+                        renderer.PaintClockWidget(hdc, listView, manager, dpi,
+                                                  bounds);
+                        break;
+                    case WidgetKind::Stats:
+                        renderer.PaintStatsWidget(hdc, listView, manager, dpi,
+                                                  bounds);
+                        break;
+                    case WidgetKind::Focus:
+                        renderer.PaintFocusWidget(hdc, listView, manager, dpi,
+                                                  bounds);
+                        break;
+                    case WidgetKind::Todo:
+                        renderer.PaintTodoWidget(hdc, listView, manager, dpi,
+                                                 bounds);
+                        break;
+                    default:
+                        break;
+                }
+            });
+        if (!ok) return;
+        manager.m_proxyActive = true;
+        bool dblBuf = IsListViewDoubleBuffered(listView);
+        InvalidateRect(listView, &bounds, dblBuf ? FALSE : TRUE);
+        RedrawWindow(listView, nullptr, nullptr,
+                     RDW_UPDATENOW | (dblBuf ? RDW_NOERASE : 0));
+    }
+
+    void QueueDragDirtyRect(const RECT& rc) {
+        if (IsRectEmpty(&rc)) return;
+        m_pendingDragDirtyRects.push_back(rc);
+        m_hasPendingDragPaint = true;
+    }
+
+    void ClearPendingDragFrame(HWND listView) {
+        if (listView && IsWindow(listView)) {
+            KillTimer(listView, kDragPaintTimerId);
+        }
+        m_pendingDragDirtyRects.clear();
+        m_hasPendingDragPaint = false;
+        m_pendingGroupIconMove = false;
+    }
+
+    void MaybeFlushDragFrame(HWND listView,
+                             DesktopGroupManager& manager,
+                             bool force) {
+        if (!listView || !IsWindow(listView) ||
+            (!m_hasPendingDragPaint && !m_pendingGroupIconMove)) {
+            return;
+        }
+        ULONGLONG now = GetTickCount64();
+        ULONGLONG elapsed = now - m_lastDragPaintMs;
+        if (!force && m_lastDragPaintMs != 0 &&
+            elapsed < kDragFrameIntervalMs) {
+            UINT remain =
+                static_cast<UINT>(kDragFrameIntervalMs - elapsed);
+            SetTimer(listView, kDragPaintTimerId, std::max<UINT>(1, remain),
+                     nullptr);
+            return;
+        }
+        KillTimer(listView, kDragPaintTimerId);
+        m_lastDragPaintMs = now;
+
+        // Move group member icons once per frame and only when coords changed.
+        if (m_pendingGroupIconMove && !IsListViewAutoArrange(listView)) {
+            int lvCount = ListView_GetItemCount(listView);
+            for (auto& dt : m_dragTargets) {
+                DesktopGroup* g = manager.FindById(dt.groupId);
+                if (!g) continue;
+                for (auto& sms : dt.members) {
+                    if (sms.lvIndex < 0 || sms.lvIndex >= lvCount) continue;
+                    int nx = g->x + m_startOrigin.x + sms.relX;
+                    int ny = g->y + m_startOrigin.y + sms.relY;
+                    if (nx != sms.lastAppliedPos.x ||
+                        ny != sms.lastAppliedPos.y) {
+                        sms.lastAppliedPos = {nx, ny};
+                        ListView_SetItemPosition32(listView, sms.lvIndex, nx,
+                                                   ny);
+                    }
+                }
+            }
+        }
+        m_pendingGroupIconMove = false;
+
+        if (!m_pendingDragDirtyRects.empty()) {
+            bool dblBuf = IsListViewDoubleBuffered(listView);
+            for (const RECT& rc : m_pendingDragDirtyRects) {
+                InvalidateRect(listView, &rc, dblBuf ? FALSE : TRUE);
+            }
+            m_pendingDragDirtyRects.clear();
+            m_hasPendingDragPaint = false;
+            RedrawWindow(listView, nullptr, nullptr,
+                         RDW_UPDATENOW | (dblBuf ? RDW_NOERASE : 0));
+        }
+    }
+
     enum class Mode {
         None,
         PendingMove,
@@ -20035,6 +21965,7 @@ private:
         int lvIndex = -1;
         std::wstring parsingName;
         POINT startViewPos = {};
+        POINT lastAppliedPos = {};
         RECT startIconRect = {};
         int relX = 0;
         int relY = 0;
@@ -20068,6 +21999,16 @@ private:
     int m_lockedItemIndex = -1;
     bool m_lockedItemCtrl = false;
     bool m_hasMoved = false;
+    bool m_hasPendingDragPaint = false;
+    bool m_pendingGroupIconMove = false;
+    bool m_dragClassesRegistered = false;
+    bool m_proxyVisible = false;
+    HWND m_dragProxyHwnd = nullptr;
+    HWND m_guideHwnds[kMaxGuideOverlays] = {};
+    RECT m_proxyBaseRect = {};
+    std::vector<SnapGuide> m_lastGuideStates;
+    ULONGLONG m_lastDragPaintMs = 0;
+    std::vector<RECT> m_pendingDragDirtyRects;
     int m_lastResizeCols = -1;
     int m_lastResizeGridStartX = -1;
     std::vector<DragGroupTarget> m_dragTargets;
@@ -20114,6 +22055,309 @@ PomodoroFullscreenOverlay g_pomodoroOverlay;
 DesktopTaskbarAutoHider g_taskbarHider;
 DesktopClearMacDock g_clearMacDock;
 bool g_initialized = false;
+int g_startupRefreshStage = 0;
+
+// ---------------------------------------------------------------------------
+// Taskbar mouse-wheel master volume control (Core Audio / WASAPI)
+// ---------------------------------------------------------------------------
+
+struct VolumeAdjustResult {
+    bool ok = false;
+    bool changed = false;
+    int volumePct = 0;
+    bool muted = false;
+};
+
+class SystemVolumeController {
+public:
+    static constexpr int kDefaultStepPct = 2;
+    static constexpr int kMinStepPct = 1;
+    static constexpr int kMaxStepPct = 20;
+    static constexpr ULONGLONG kAccumResetMs = 700;
+
+    // Pure math helper for wheel accumulation, clamping, and unmute-on-up.
+    static bool ComputeScrollUpdate(int currentPct,
+                                    bool currentMuted,
+                                    int rawDelta,
+                                    int stepPct,
+                                    int* inOutAccum,
+                                    int* outNextPct,
+                                    bool* outNextMuted) {
+        if (!inOutAccum || !outNextPct || !outNextMuted) return false;
+        int cur = std::clamp(currentPct, 0, 100);
+        int step = std::clamp(stepPct, kMinStepPct, kMaxStepPct);
+        if (rawDelta == 0) {
+            *outNextPct = cur;
+            *outNextMuted = currentMuted;
+            return false;
+        }
+        if ((*inOutAccum > 0 && rawDelta < 0) ||
+            (*inOutAccum < 0 && rawDelta > 0)) {
+            *inOutAccum = 0;
+        }
+        *inOutAccum += rawDelta;
+        int notches = *inOutAccum / WHEEL_DELTA;
+        if (notches == 0) {
+            *outNextPct = cur;
+            *outNextMuted = currentMuted;
+            return false;
+        }
+        *inOutAccum -= notches * WHEEL_DELTA;
+        int nextPct = std::clamp(cur + notches * step, 0, 100);
+        bool nextMuted = (notches > 0 && currentMuted) ? false : currentMuted;
+        *outNextPct = nextPct;
+        *outNextMuted = nextMuted;
+        return true;
+    }
+
+    VolumeAdjustResult AdjustByWheelDelta(int rawDelta, int stepPct) {
+        VolumeAdjustResult res;
+        if (rawDelta == 0) return res;
+        ULONGLONG now = GetTickCount64();
+        if (m_lastScrollMs != 0 && now - m_lastScrollMs > kAccumResetMs) {
+            m_wheelAccum = 0;
+        }
+        m_lastScrollMs = now;
+
+        // Avoid touching COM on sub-notch touchpad events until a full notch accrues.
+        int previewAccum = m_wheelAccum;
+        if ((previewAccum > 0 && rawDelta < 0) ||
+            (previewAccum < 0 && rawDelta > 0)) {
+            previewAccum = 0;
+        }
+        previewAccum += rawDelta;
+        if (previewAccum / WHEEL_DELTA == 0) {
+            m_wheelAccum = previewAccum;
+            return res;
+        }
+
+        HRESULT hrInit = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        bool shouldUninit = (hrInit == S_OK || hrInit == S_FALSE);
+        {
+            ComPtr<IMMDeviceEnumerator> enumerator;
+            HRESULT hr = CoCreateInstance(
+                __uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
+                __uuidof(IMMDeviceEnumerator),
+                reinterpret_cast<void**>(enumerator.ReleaseAndGetAddressOf()));
+            if (SUCCEEDED(hr) && enumerator) {
+                ComPtr<IMMDevice> device;
+                hr = enumerator->GetDefaultAudioEndpoint(
+                    eRender, eMultimedia, device.ReleaseAndGetAddressOf());
+                if (SUCCEEDED(hr) && device) {
+                    ComPtr<IAudioEndpointVolume> endpoint;
+                    hr = device->Activate(
+                        __uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr,
+                        reinterpret_cast<void**>(
+                            endpoint.ReleaseAndGetAddressOf()));
+                    if (SUCCEEDED(hr) && endpoint) {
+                        float curScalar = 0.0f;
+                        BOOL curMutedBool = FALSE;
+                        if (SUCCEEDED(endpoint->GetMasterVolumeLevelScalar(
+                                &curScalar))) {
+                            endpoint->GetMute(&curMutedBool);
+                            int curPct = static_cast<int>(llround(
+                                std::clamp(curScalar, 0.0f, 1.0f) * 100.0f));
+                            bool curMuted = (curMutedBool != FALSE);
+                            int nextPct = curPct;
+                            bool nextMuted = curMuted;
+                            if (ComputeScrollUpdate(curPct, curMuted, rawDelta,
+                                                    stepPct, &m_wheelAccum,
+                                                    &nextPct, &nextMuted)) {
+                                bool setOk = true;
+                                if (nextMuted != curMuted) {
+                                    endpoint->SetMute(nextMuted ? TRUE : FALSE,
+                                                      nullptr);
+                                }
+                                if (nextPct != curPct ||
+                                    (nextMuted != curMuted && nextPct > 0)) {
+                                    float targetScalar = std::clamp(
+                                        nextPct / 100.0f, 0.0f, 1.0f);
+                                    setOk = SUCCEEDED(
+                                        endpoint->SetMasterVolumeLevelScalar(
+                                            targetScalar, nullptr));
+                                }
+                                if (setOk) {
+                                    float finalScalar = nextPct / 100.0f;
+                                    BOOL finalMutedBool =
+                                        nextMuted ? TRUE : FALSE;
+                                    endpoint->GetMasterVolumeLevelScalar(
+                                        &finalScalar);
+                                    endpoint->GetMute(&finalMutedBool);
+                                    res.ok = true;
+                                    res.changed = true;
+                                    res.volumePct = static_cast<int>(llround(
+                                        std::clamp(finalScalar, 0.0f, 1.0f) *
+                                        100.0f));
+                                    res.muted = (finalMutedBool != FALSE);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (shouldUninit) {
+            CoUninitialize();
+        }
+        return res;
+    }
+
+    void Reset() {
+        m_wheelAccum = 0;
+        m_lastScrollMs = 0;
+    }
+
+private:
+    int m_wheelAccum = 0;
+    ULONGLONG m_lastScrollMs = 0;
+};
+
+SystemVolumeController g_volumeController;
+std::atomic<HHOOK> g_mouseWheelHook{nullptr};
+
+static bool FindVisibleNativeTaskbarAtPoint(POINT pt,
+                                            HWND* outHwnd = nullptr,
+                                            RECT* outRect = nullptr) {
+    auto checkBar = [&](HWND tb) -> bool {
+        if (!tb || !IsWindow(tb) || !IsWindowVisible(tb) ||
+            !IsWindowEnabled(tb)) {
+            return false;
+        }
+        RECT rc = {};
+        if (!GetWindowRect(tb, &rc) || !PtInRect(&rc, pt)) {
+            return false;
+        }
+        RECT rgnBox = {};
+        if (GetWindowRgnBox(tb, &rgnBox) == NULLREGION) {
+            return false;
+        }
+        HWND atPt = WindowFromPoint(pt);
+        if (!atPt || (atPt != tb && GetAncestor(atPt, GA_ROOT) != tb)) {
+            return false;
+        }
+        if (outHwnd) *outHwnd = tb;
+        if (outRect) *outRect = rc;
+        return true;
+    };
+    if (checkBar(FindWindowW(L"Shell_TrayWnd", nullptr))) {
+        return true;
+    }
+    HWND sec = nullptr;
+    while ((sec = FindWindowExW(nullptr, sec, L"Shell_SecondaryTrayWnd",
+                                nullptr)) != nullptr) {
+        if (checkBar(sec)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool IsPointOverUnoccludedTaskbar(POINT pt) {
+    if (g_clearMacDock.HitTestTaskbarScreenPoint(pt)) {
+        HWND dockHwnd = g_clearMacDock.DockHwnd();
+        HWND atPt = WindowFromPoint(pt);
+        if (atPt && dockHwnd &&
+            (atPt == dockHwnd || GetAncestor(atPt, GA_ROOT) == dockHwnd)) {
+            return true;
+        }
+    }
+    return FindVisibleNativeTaskbarAtPoint(pt);
+}
+
+static LRESULT CALLBACK LowLevelMouseWheelProc(int nCode,
+                                               WPARAM wParam,
+                                               LPARAM lParam) {
+    if (nCode == HC_ACTION && wParam == WM_MOUSEWHEEL &&
+        g_settings.taskbar_scroll_volume &&
+        InterlockedCompareExchange(&g_isUnloading, 0, 0) == 0) {
+        auto* ms = reinterpret_cast<const MSLLHOOKSTRUCT*>(lParam);
+        short delta = static_cast<short>(HIWORD(ms->mouseData));
+        HWND desktop = g_desktopListView.load(std::memory_order_relaxed);
+        if (delta != 0 && desktop && g_volumeScrollMessage &&
+            IsPointOverUnoccludedTaskbar(ms->pt)) {
+            PostMessageW(
+                desktop, g_volumeScrollMessage,
+                static_cast<WPARAM>(static_cast<unsigned short>(delta)),
+                MAKELPARAM(ms->pt.x, ms->pt.y));
+            return 1;
+        }
+    }
+    return CallNextHookEx(nullptr, nCode, wParam, lParam);
+}
+
+static void EnsureVolumeScrollHook() {
+    if (!g_settings.taskbar_scroll_volume) {
+        return;
+    }
+    if (g_mouseWheelHook.load(std::memory_order_relaxed)) {
+        return;
+    }
+    HMODULE mod = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&LowLevelMouseWheelProc),
+                       &mod);
+    HHOOK hook = SetWindowsHookExW(WH_MOUSE_LL, LowLevelMouseWheelProc,
+                                   mod ? mod : GetModuleHandleW(nullptr), 0);
+    if (hook) {
+        HHOOK expected = nullptr;
+        if (!g_mouseWheelHook.compare_exchange_strong(expected, hook)) {
+            UnhookWindowsHookEx(hook);
+        }
+    } else {
+        Wh_Log(L"Taskbar volume scroll: WH_MOUSE_LL install failed (err=%lu)",
+               GetLastError());
+    }
+}
+
+static void UnhookVolumeScroll() {
+    if (HHOOK hook = g_mouseWheelHook.exchange(nullptr)) {
+        UnhookWindowsHookEx(hook);
+    }
+    g_volumeController.Reset();
+}
+
+static void HandleTaskbarVolumeScroll(int rawDelta, POINT screenPt) {
+    if (!g_settings.taskbar_scroll_volume ||
+        InterlockedCompareExchange(&g_isUnloading, 0, 0) != 0) {
+        return;
+    }
+    VolumeAdjustResult r = g_volumeController.AdjustByWheelDelta(
+        rawDelta, g_settings.taskbar_scroll_volume_step);
+    if (!r.ok || !r.changed) {
+        return;
+    }
+    RECT anchor = {};
+    RECT previewRc = {};
+    const RECT* previewPtr = nullptr;
+    bool onCustomDock =
+        g_clearMacDock.HitTestTaskbarScreenPoint(screenPt, &anchor);
+    if (onCustomDock) {
+        if (g_clearMacDock.GetPreviewWindowRect(&previewRc)) {
+            previewPtr = &previewRc;
+        }
+    } else {
+        FindVisibleNativeTaskbarAtPoint(screenPt, nullptr, &anchor);
+    }
+    HMONITOR mon = MonitorFromPoint(screenPt, MONITOR_DEFAULTTONEAREST);
+    MONITORINFO mi = {};
+    mi.cbSize = sizeof(mi);
+    RECT monRc = {0, 0, GetSystemMetrics(SM_CXSCREEN),
+                  GetSystemMetrics(SM_CYSCREEN)};
+    if (GetMonitorInfoW(mon, &mi)) {
+        monRc = mi.rcMonitor;
+    }
+    int theme = (onCustomDock || (g_initialized &&
+                                  g_manager.m_desktopTaskbarStyle == 4))
+                    ? g_manager.m_dock.theme
+                    : (DesktopTaskbarAutoHider::SystemUsesLightTaskbar() ? 0
+                                                                         : 2);
+    const std::wstring fontFamily =
+        (onCustomDock && g_initialized) ? g_manager.m_dock.fontFamily
+                                        : std::wstring{};
+    g_clearMacDock.ShowVolumeOsd(r.volumePct, r.muted, anchor, monRc,
+                                 previewPtr, theme, fontFamily);
+}
 
 static void OpenPomodoroFullscreen(HWND listView) {
     if (!g_pomodoroOverlay.IsOpen()) {
@@ -20598,7 +22842,16 @@ void GroupCreationUI::ShowPlusContextMenu(HWND listView,
         return;
     }
     bool autoArrange = IsListViewAutoArrange(listView);
-    AppendMenuW(menu, MF_STRING, kCmdNewGroup, L"New group");
+    if (manager.m_uiLocked) {
+        AppendMenuW(menu, MF_STRING | MF_CHECKED, kCmdToggleLockAllUi,
+                    L"Lock all UI");
+        AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    }
+    AppendMenuW(menu, MF_STRING | (manager.m_uiLocked ? MF_GRAYED : 0),
+                kCmdNewGroup, L"New group");
+    if (!manager.m_uiLocked) {
+        AppendMenuW(menu, MF_STRING, kCmdToggleLockAllUi, L"Lock all UI");
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (manager.m_clock.enabled ? MF_CHECKED : 0),
                 kCmdToggleClock, L"Show clock widget");
@@ -20667,9 +22920,15 @@ void GroupCreationUI::ShowPlusContextMenu(HWND listView,
     AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(tbMenu),
                 L"Desktop taskbar");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (manager.Groups().empty() ? MF_GRAYED : 0),
+    AppendMenuW(menu,
+                MF_STRING |
+                    (manager.Groups().empty() || manager.m_uiLocked
+                         ? MF_GRAYED
+                         : 0),
                 kCmdCenterAll, L"Center all groups on screen");
-    AppendMenuW(menu, MF_STRING | (autoArrange ? MF_GRAYED : 0),
+    AppendMenuW(menu,
+                MF_STRING |
+                    (autoArrange || manager.m_uiLocked ? MF_GRAYED : 0),
                 kCmdOrganizeAll, L"Organize icons in all groups");
     AppendMenuW(menu, MF_STRING, kCmdRefreshAll, L"Refresh group members");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -20692,7 +22951,16 @@ void GroupCreationUI::ShowPlusContextMenu(HWND listView,
     m_modalOpen = false;
 
     int dpi = GetWindowDpiSafe(listView);
-    if (cmd == kCmdNewGroup) {
+    if (cmd == kCmdToggleLockAllUi) {
+        manager.m_uiLocked = !manager.m_uiLocked;
+        if (manager.m_uiLocked) {
+            CancelOrCloseEdit(false, manager);
+            g_dragHandler.CancelActiveDrag(listView, manager);
+            manager.ClearSelection();
+        }
+        manager.SaveNow();
+        InvalidateDesktopRect(listView, nullptr);
+    } else if (cmd == kCmdNewGroup) {
         if (DesktopGroup* created = manager.CreateGroup(listView, dpi)) {
             manager.SelectSingleGroup(created->id);
             g_dragHandler.QueueSpawnPop(listView, manager, created->id);
@@ -22175,6 +24443,22 @@ static void ScheduleNextClockTick(HWND listView) {
     SetTimer(listView, kClockTimerId, delayMs, nullptr);
 }
 
+static void ScheduleStartupRefresh(HWND listView, bool resetStage) {
+    if (!g_settings.enable_groups || !listView || !IsWindow(listView)) {
+        return;
+    }
+    if (resetStage) {
+        g_startupRefreshStage = 0;
+    }
+    static constexpr UINT kDelaysMs[3] = {1500, 4500, 9000};
+    if (g_startupRefreshStage < 3) {
+        SetTimer(listView, kStartupRefreshTimerId,
+                 kDelaysMs[g_startupRefreshStage], nullptr);
+    } else {
+        KillTimer(listView, kStartupRefreshTimerId);
+    }
+}
+
 static void EnsureInitialized(HWND listView) {
     if (!g_settings.enable_groups) {
         return;
@@ -22196,10 +24480,60 @@ static void EnsureInitialized(HWND listView) {
             }
             if (g_manager.m_autoHideTaskbarOnDesktop ||
                 g_manager.m_desktopTaskbarStyle != 0) {
-                SetTimer(listView, kTaskbarTimerId, kTaskbarPollMs, nullptr);
+                SetTimer(listView, kTaskbarTimerId, kTaskbarBootPollMs,
+                         nullptr);
             }
+            EnsureVolumeScrollHook();
+            ScheduleStartupRefresh(listView, true);
         }
     }
+}
+
+static void OnStartupRefreshTimer(HWND listView) {
+    if (!listView || !IsWindow(listView) ||
+        InterlockedCompareExchange(&g_isUnloading, 0, 0) != 0) {
+        return;
+    }
+    KillTimer(listView, kStartupRefreshTimerId);
+    if (!g_settings.enable_groups) {
+        return;
+    }
+    EnsureInitialized(listView);
+    EnsureFreeIconPlacement(listView);
+    EnsureDesktopDropTargetHooks(listView, true);
+    EnsureVolumeScrollHook();
+    if (!g_dragHandler.IsActive() &&
+        !g_dragHandler.IsOleDragOrSettleActive()) {
+        g_manager.ReconcileMembers(listView);
+        g_manager.RecomputeEffectiveRects(listView, GetWindowDpiSafe(listView));
+        g_manager.EnforceGroupLayouts(listView);
+    }
+    if (g_manager.m_autoHideTaskbarOnDesktop ||
+        g_manager.m_desktopTaskbarStyle != 0) {
+        bool wantDock = false;
+        bool hasAppsNow = false;
+        bool anim = g_taskbarHider.Update(
+            g_manager.m_autoHideTaskbarOnDesktop,
+            g_manager.m_desktopTaskbarStyle,
+            g_manager.m_desktopTaskbarWidthMode,
+            g_manager.m_desktopTaskbarLiftPx,
+            g_pomodoroOverlay.IsOpen(), &wantDock,
+            g_clearMacDock.IsForceRevealNativeActive(),
+            g_manager.m_dock.fullWidthInApps, &hasAppsNow);
+        if (g_manager.m_desktopTaskbarStyle == 4) {
+            g_clearMacDock.RequestStartupRefresh(!hasAppsNow);
+        }
+        g_clearMacDock.Update(
+            listView, g_manager, wantDock,
+            g_manager.m_desktopTaskbarStyle == 4 &&
+                !g_pomodoroOverlay.IsOpen(),
+            hasAppsNow && g_manager.m_dock.fullWidthInApps);
+        SetTimer(listView, kTaskbarTimerId,
+                 anim ? kTaskbarBootPollMs : kTaskbarPollMs, nullptr);
+    }
+    InvalidateDesktopRect(listView, nullptr);
+    g_startupRefreshStage++;
+    ScheduleStartupRefresh(listView, false);
 }
 
 static void OnPrePaint(HWND listView, HDC hdc, const RECT& paintRect) {
@@ -22278,7 +24612,11 @@ static void OnUninitOnDesktopThread(HWND listView, bool restoreGrid) {
         KillTimer(listView, kStatsTimerId);
         KillTimer(listView, kFocusTimerId);
         KillTimer(listView, kTaskbarTimerId);
+        KillTimer(listView, kStartupRefreshTimerId);
+        KillTimer(listView, kDragPaintTimerId);
     }
+    g_startupRefreshStage = 0;
+    UnhookVolumeScroll();
     g_clearMacDock.DestroyAndUnregister();
     g_taskbarHider.RestoreAll();
     g_pomodoroOverlay.DestroyAndUnregister();
@@ -22464,8 +24802,13 @@ LRESULT CALLBACK DesktopDefViewSubclass(HWND hWnd,
             }
 
             if (customDraw->nmcd.dwDrawStage == CDDS_ITEMPREPAINT) {
-                g_paintingItem =
-                    static_cast<int>(customDraw->nmcd.dwItemSpec);
+                int itemIdx = static_cast<int>(customDraw->nmcd.dwItemSpec);
+                for (int hidden : DesktopGroups::g_proxyHiddenItems) {
+                    if (hidden == itemIdx) {
+                        return CDRF_SKIPDEFAULT;
+                    }
+                }
+                g_paintingItem = itemIdx;
             }
         }
     }
@@ -22570,7 +24913,8 @@ LRESULT CALLBACK DesktopListSubclass(
                 return 0;
             }
         } else if (uMsg == WM_KEYDOWN && wParam == VK_DELETE) {
-            if (!DesktopGroups::g_creationUI.EditHwnd() &&
+            if (!DesktopGroups::g_manager.m_uiLocked &&
+                !DesktopGroups::g_creationUI.EditHwnd() &&
                 ListView_GetSelectedCount(hWnd) == 0 &&
                 DesktopGroups::g_manager.SelectedCount() > 0) {
                 auto ids =
@@ -22583,6 +24927,7 @@ LRESULT CALLBACK DesktopListSubclass(
                 return 0;
             }
         } else if (uMsg == WM_MOUSEWHEEL &&
+                   !DesktopGroups::g_manager.m_uiLocked &&
                    (GET_KEYSTATE_WPARAM(wParam) & MK_CONTROL)) {
             POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             MapWindowPoints(nullptr, hWnd, &pt, 1);
@@ -22626,7 +24971,9 @@ LRESULT CALLBACK DesktopListSubclass(
             POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             if (DesktopGroups::g_dragHandler.IsActive()) {
                 DesktopGroups::g_dragHandler.OnDragMouseMove(
-                    hWnd, pt, DesktopGroups::g_manager);
+                    hWnd, pt, DesktopGroups::g_manager,
+                    DesktopGroups::g_renderer,
+                    DesktopGroups::g_clearMacDock.DockHwnd());
                 return 0;
             }
             DesktopGroups::g_dragHandler.OnMouseMoveHover(
@@ -22651,7 +24998,7 @@ LRESULT CALLBACK DesktopListSubclass(
             DesktopGroups::OnDesktopLayoutChanged(hWnd);
         } else if (uMsg == WM_SETTINGCHANGE &&
                    (wParam == SPI_SETWORKAREA || wParam == SPI_SETICONMETRICS ||
-                    wParam == 0)) {
+                    wParam == SPI_SETDESKWALLPAPER || wParam == 0)) {
             DesktopGroups::OnDesktopLayoutChanged(hWnd);
         } else if (uMsg == WM_KEYDOWN && wParam == VK_F5) {
             SetTimer(hWnd, DesktopGroups::kReconcileTimerId,
@@ -22677,6 +25024,11 @@ LRESULT CALLBACK DesktopListSubclass(
                     !DesktopGroups::g_dragHandler.IsOleDragOrSettleActive()) {
                     DesktopGroups::g_manager.EnforceGroupLayouts(hWnd);
                 }
+                return 0;
+            }
+            if (wParam == DesktopGroups::kDragPaintTimerId) {
+                DesktopGroups::g_dragHandler.OnDragPaintTimer(
+                    hWnd, DesktopGroups::g_manager);
                 return 0;
             }
             if (wParam == DesktopGroups::kAnimTimerId) {
@@ -22730,6 +25082,15 @@ LRESULT CALLBACK DesktopListSubclass(
                 }
                 return 0;
             }
+            if (wParam == DesktopGroups::kStartupRefreshTimerId) {
+                EnsureDesktopDrawHooks(hWnd);
+                if (g_settings.hide_shields &&
+                    ShieldIconCacheNeedsRefresh(hWnd)) {
+                    UpdateShieldedShortcutIconCache(hWnd);
+                }
+                DesktopGroups::OnStartupRefreshTimer(hWnd);
+                return 0;
+            }
             if (wParam == DesktopGroups::kTaskbarTimerId) {
                 bool wantDock = false;
                 bool hasAppsNow = false;
@@ -22748,7 +25109,9 @@ LRESULT CALLBACK DesktopListSubclass(
                         !DesktopGroups::g_pomodoroOverlay.IsOpen(),
                     hasAppsNow &&
                         DesktopGroups::g_manager.m_dock.fullWidthInApps);
-                UINT nextMs = anim ? 16 : DesktopGroups::kTaskbarPollMs;
+                UINT nextMs =
+                    anim ? DesktopGroups::kTaskbarBootPollMs
+                         : DesktopGroups::kTaskbarPollMs;
                 if (DesktopGroups::g_manager.m_autoHideTaskbarOnDesktop ||
                     DesktopGroups::g_manager.m_desktopTaskbarStyle != 0) {
                     SetTimer(hWnd, DesktopGroups::kTaskbarTimerId, nextMs,
@@ -22779,24 +25142,46 @@ LRESULT CALLBACK DesktopListSubclass(
         int hovered = static_cast<int>(SendMessageW(
             hWnd, LVM_HITTEST, 0, reinterpret_cast<LPARAM>(&hit)));
         if (hovered != g_hoveredDesktopItem) {
+            int prev = g_hoveredDesktopItem;
             g_hoveredDesktopItem = hovered;
+            // Only repaint the old and new item bounds instead of the entire desktop!
+            BOOL erase = (!g_settings.enable_groups ||
+                          DesktopGroups::IsListViewDoubleBuffered(hWnd))
+                             ? FALSE
+                             : TRUE;
+            if (prev >= 0) {
+                RECT rc = {};
+                if (ListView_GetItemRect(hWnd, prev, &rc, LVIR_BOUNDS)) {
+                    InflateRect(&rc, 12, 12);
+                    InvalidateRect(hWnd, &rc, erase);
+                }
+            }
+            if (hovered >= 0) {
+                RECT rc = {};
+                if (ListView_GetItemRect(hWnd, hovered, &rc, LVIR_BOUNDS)) {
+                    InflateRect(&rc, 12, 12);
+                    InvalidateRect(hWnd, &rc, erase);
+                }
+            }
         }
-        // Refresh the hover label while the pointer moves over the desktop.
-        BOOL erase = (!g_settings.enable_groups ||
-                      DesktopGroups::IsListViewDoubleBuffered(hWnd))
-                         ? FALSE
-                         : TRUE;
-        InvalidateRect(hWnd, nullptr, erase);
     } else if ((g_settings.hide_text || g_settings.hide_all_text) &&
                uMsg == WM_MOUSELEAVE) {
         g_trackingDesktopMouseLeave = false;
         if (g_hoveredDesktopItem != -1) {
+            int prev = g_hoveredDesktopItem;
             g_hoveredDesktopItem = -1;
             BOOL erase = (!g_settings.enable_groups ||
                           DesktopGroups::IsListViewDoubleBuffered(hWnd))
                              ? FALSE
                              : TRUE;
-            InvalidateRect(hWnd, nullptr, erase);
+            RECT rc = {};
+            if (prev >= 0 &&
+                ListView_GetItemRect(hWnd, prev, &rc, LVIR_BOUNDS)) {
+                InflateRect(&rc, 12, 12);
+                InvalidateRect(hWnd, &rc, erase);
+            } else {
+                InvalidateRect(hWnd, nullptr, erase);
+            }
         }
     }
 
@@ -22805,11 +25190,13 @@ LRESULT CALLBACK DesktopListSubclass(
 
         EnsureDesktopDrawHooks(hWnd);
 
-        if (g_settings.hide_text && !g_settings.hide_all_text) {
+        if (g_settings.hide_text && !g_settings.hide_all_text &&
+            !DesktopGroups::g_dragHandler.IsActive()) {
             UpdateShortcutCache(hWnd);
         }
 
         if (g_settings.hide_shields &&
+            !DesktopGroups::g_dragHandler.IsActive() &&
             ShieldIconCacheNeedsRefresh(hWnd)) {
             // Check again shortly if the rebuild ran or was throttled:
             // Explorer may still be swapping placeholder icons for real ones,
@@ -22851,6 +25238,36 @@ LRESULT CALLBACK DesktopListSubclass(
             }
         }
 
+        return 0;
+    }
+
+    if (g_desktopInitMessage && uMsg == g_desktopInitMessage) {
+        if (InterlockedCompareExchange(&g_isUnloading, 0, 0) == 0) {
+            EnsureDesktopDrawHooks(hWnd);
+            if (g_settings.taskbar_scroll_volume) {
+                DesktopGroups::EnsureVolumeScrollHook();
+            }
+            if (g_settings.enable_groups) {
+                DesktopGroups::EnsureInitialized(hWnd);
+                DesktopGroups::ScheduleStartupRefresh(hWnd, true);
+            }
+            if (g_settings.hide_shields && ShieldIconCacheNeedsRefresh(hWnd)) {
+                UpdateShieldedShortcutIconCache(hWnd);
+            }
+            InvalidateRect(hWnd, nullptr, TRUE);
+        }
+        return 0;
+    }
+
+    if (g_volumeInitMessage && uMsg == g_volumeInitMessage) {
+        DesktopGroups::EnsureVolumeScrollHook();
+        return 0;
+    }
+
+    if (g_volumeScrollMessage && uMsg == g_volumeScrollMessage) {
+        int delta = static_cast<int>(static_cast<short>(wParam & 0xFFFF));
+        POINT pt = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+        DesktopGroups::HandleTaskbarVolumeScroll(delta, pt);
         return 0;
     }
 
@@ -23375,25 +25792,97 @@ HRESULT WINAPI DoDragDrop_Hook(IDataObject* dataObject,
 // ---------------------------------------------------------------------------
 
 // Subclasses the desktop ListView and its SHELLDLL_DefView parent, and
-// remembers both so they can be detached on unload.
-static void AttachToDesktopListView(HWND listView) {
+// remembers both so they can be detached on unload. Returns true when newly
+// attached (idempotent if already attached to the same windows).
+static bool AttachToDesktopListView(HWND listView) {
+    if (!listView || !IsWindow(listView) ||
+        InterlockedCompareExchange(&g_isUnloading, 0, 0) != 0) {
+        return false;
+    }
+    HWND defView = GetParent(listView);
+    WCHAR className[32] = {};
+    bool hasDefView =
+        defView && GetClassNameW(defView, className, ARRAYSIZE(className)) &&
+        wcscmp(className, L"SHELLDLL_DefView") == 0;
+    if (g_desktopListView.load(std::memory_order_acquire) == listView &&
+        (!hasDefView ||
+         g_desktopDefView.load(std::memory_order_acquire) == defView)) {
+        return false;
+    }
+
+    bool attached = false;
     if (WindhawkUtils::SetWindowSubclassFromAnyThread(
             listView,
             DesktopListSubclass,
             0)) {
-        g_desktopListView = listView;
+        g_desktopListView.store(listView, std::memory_order_release);
+        attached = true;
     }
 
-    HWND defView = GetParent(listView);
-    WCHAR className[32] = {};
-    if (defView &&
-        GetClassNameW(defView, className, ARRAYSIZE(className)) &&
-        wcscmp(className, L"SHELLDLL_DefView") == 0 &&
+    if (hasDefView &&
         WindhawkUtils::SetWindowSubclassFromAnyThread(
             defView,
             DesktopDefViewSubclass,
             reinterpret_cast<DWORD_PTR>(listView))) {
-        g_desktopDefView = defView;
+        g_desktopDefView.store(defView, std::memory_order_release);
+    }
+
+    if (attached && g_desktopInitMessage) {
+        PostMessageW(listView, g_desktopInitMessage, 0, 0);
+    }
+    return attached;
+}
+
+static DWORD WINAPI DesktopAttachWatcherProc(LPVOID) {
+    constexpr DWORD kPollMs = 250;
+    constexpr int kMaxAttempts = 240;  // Up to 60s for slow cold boots.
+    for (int i = 0; i < kMaxAttempts; i++) {
+        if (InterlockedCompareExchange(&g_isUnloading, 0, 0) != 0) {
+            return 0;
+        }
+        HWND existing = g_desktopListView.load(std::memory_order_acquire);
+        if (existing && IsWindow(existing)) {
+            return 0;
+        }
+        if (HWND desktop = GetDesktopFolderView()) {
+            if (AttachToDesktopListView(desktop)) {
+                Wh_Log(L"Desktop Shortcut Cleaner attached via startup watcher");
+                return 0;
+            }
+        }
+        if (g_stopAttachEvent &&
+            WaitForSingleObject(g_stopAttachEvent, kPollMs) == WAIT_OBJECT_0) {
+            return 0;
+        }
+    }
+    Wh_Log(L"Desktop attach watcher timed out waiting for FolderView");
+    return 0;
+}
+
+static void StartDesktopAttachWatcher() {
+    if (g_attachThread ||
+        InterlockedCompareExchange(&g_isUnloading, 0, 0) != 0) {
+        return;
+    }
+    if (!g_stopAttachEvent) {
+        g_stopAttachEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    }
+    g_attachThread = CreateThread(nullptr, 0, DesktopAttachWatcherProc,
+                                  nullptr, 0, nullptr);
+}
+
+static void StopDesktopAttachWatcher() {
+    if (g_stopAttachEvent) {
+        SetEvent(g_stopAttachEvent);
+    }
+    if (g_attachThread) {
+        WaitForSingleObject(g_attachThread, 2000);
+        CloseHandle(g_attachThread);
+        g_attachThread = nullptr;
+    }
+    if (g_stopAttachEvent) {
+        CloseHandle(g_stopAttachEvent);
+        g_stopAttachEvent = nullptr;
     }
 }
 
@@ -23516,14 +26005,30 @@ static void LoadSettings() {
             g_settings.desktop_taskbar_mode = 1;  // clear_mac_dock default
         }
     }
+
+    g_settings.taskbar_scroll_volume =
+        Wh_GetIntSetting(L"taskbar_scroll_volume") != 0;
+
+    {
+        int step = Wh_GetIntSetting(L"taskbar_scroll_volume_step");
+        g_settings.taskbar_scroll_volume_step =
+            step > 0 ? std::clamp(step, 1, 20) : 2;
+    }
 }
 
 BOOL Wh_ModInit() {
     InterlockedExchange(&g_isUnloading, 0);
+    DesktopGroups::DesktopTaskbarAutoHider::ResetSuppressedBars();
     LoadSettings();
 
     g_uninitMessage =
         RegisterWindowMessageW(L"DesktopShortcutCleaner_Uninit");
+    g_desktopInitMessage =
+        RegisterWindowMessageW(L"DesktopShortcutCleaner_DesktopInit");
+    g_volumeScrollMessage =
+        RegisterWindowMessageW(L"DesktopShortcutCleaner_VolumeScroll");
+    g_volumeInitMessage =
+        RegisterWindowMessageW(L"DesktopShortcutCleaner_VolumeInit");
     g_dragImageMessage = RegisterWindowMessageW(L"ShellGetDragImage");
     g_hideDraggedMessage =
         RegisterWindowMessageW(L"DesktopShortcutCleaner_HideDragged");
@@ -23665,18 +26170,27 @@ BOOL Wh_ModInit() {
 void Wh_ModBeforeUninit() {
     // Wh_ApplyHookOperations can't be called after this returns.
     g_lateHooksClosed = true;
+    if (g_stopAttachEvent) {
+        SetEvent(g_stopAttachEvent);
+    }
 }
 
 void Wh_ModAfterInit() {
     HWND desktop = GetDesktopFolderView();
     if (!desktop) {
-        Wh_Log(L"Desktop ListView not found yet");
+        Wh_Log(L"Desktop ListView not found yet; starting attach watcher");
+        StartDesktopAttachWatcher();
         return;
     }
 
     AttachToDesktopListView(desktop);
-    Wh_Log(L"Desktop Shortcut Cleaner v1.5.1 attached (enable_groups=%d tbMode=%d)",
-           g_settings.enable_groups ? 1 : 0, g_settings.desktop_taskbar_mode);
+    if (g_settings.taskbar_scroll_volume && g_volumeInitMessage) {
+        PostMessageW(desktop, g_volumeInitMessage, 0, 0);
+    }
+    Wh_Log(L"OS26 Desktop Studio v1.9.0 attached (enable_groups=%d tbMode=%d scrollVol=%d step=%d)",
+           g_settings.enable_groups ? 1 : 0, g_settings.desktop_taskbar_mode,
+           g_settings.taskbar_scroll_volume ? 1 : 0,
+           g_settings.taskbar_scroll_volume_step);
 
     // The repaint builds the shield map on the desktop thread.
     InvalidateRect(desktop, nullptr, TRUE);
@@ -23685,6 +26199,7 @@ void Wh_ModAfterInit() {
 
 void Wh_ModUninit() {
     InterlockedExchange(&g_isUnloading, 1);
+    StopDesktopAttachWatcher();
 
     if (HWND defView = g_desktopDefView.exchange(nullptr)) {
         WindhawkUtils::RemoveWindowSubclassFromAnyThread(
